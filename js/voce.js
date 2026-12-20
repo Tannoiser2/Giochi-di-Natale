@@ -76,7 +76,8 @@ function cifra(c) {
   }
   if (F['soldi:e' + e]) parti.push({ f: F['soldi:e' + e] });
   else parti.push({ t: (e === 1 ? 'un' : numero(e)) + ' euro' });
-  if (ct) parti.push(F['soldi:d' + ct] ? { f: F['soldi:d' + ct] } : { t: 'e ' + numero(ct) });
+  // un respiro in più prima di «e cinquanta», che altrimenti arriva troppo di corsa
+  if (ct) parti.push(F['soldi:d' + ct] ? { f: F['soldi:d' + ct], g: 0.07 } : { t: 'e ' + numero(ct) });
   return parti;
 }
 function segnaposto(k, d) {
@@ -116,7 +117,7 @@ export function scomponi(modello, d) {
     const m = pezzo.match(/^\{(\w+)\}$/);
     if (m) {
       const nuovi = segnaposto(m[1], d);
-      nuovi.forEach((x, n) => { x.g = n ? 0.02 : pausa(sep); });
+      nuovi.forEach((x, n) => { x.g = n ? (x.g ?? 0.02) : pausa(sep); });
       parti.push(...nuovi);
       sep = '';
       continue;
