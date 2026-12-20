@@ -99,7 +99,7 @@ export function euro(c) {
 const UNITA = ['zero', 'un', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici',
   'tredici', 'quattordici', 'quindici', 'sedici', 'diciassette', 'diciotto', 'diciannove'];
 const DECINE = ['', '', 'venti', 'trenta', 'quaranta', 'cinquanta', 'sessanta', 'settanta', 'ottanta', 'novanta'];
-function numero(n) {
+export function numero(n) {
   if (n < 20) return UNITA[n];
   if (n < 100) {
     const d = Math.floor(n / 10), u = n % 10;

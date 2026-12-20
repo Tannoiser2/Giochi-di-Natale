@@ -1,7 +1,9 @@
 // Schermo della TV: il banditore, il palco con le carte, i giocatori, le animazioni.
 import { CARTA, euro, img, conArticolo } from './dati.js';
 import { el, esc, carta, cartaGirevole, sacco, coriandoli, qrSvg, vola, toast } from './comuni.js';
-import { suona, setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso, parla } from './suoni.js';
+import { suona, setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso, parla, zitto } from './suoni.js';
+import { diciRegistrata, setRegistrata } from './voce.js';
+import { FRASI } from './frasi.js';
 
 // pose che hanno anche un'animazione (video di Kling scontornato, in avatar/anim/)
 const ANIMATE = ['martello', 'parla', 'occhiolino', 'saluta', 'festeggia', 'conta1', 'sussurra', 'triste', 'sorpreso', 'soldi',
@@ -173,7 +175,8 @@ export class VistaTV {
         ${this.riga('Carte vincenti', c.vincenti ? String(c.vincenti) : 'automatico', 'vincenti', 1, 0, 6)}
         ${this.riga('Carte in gioco', (c.nCarte || 40) >= 40 ? 'tutte (40)' : String(c.nCarte), 'nCarte', 2, 6, 40)}
         ${this.riga('Ritmo', ['', 'calmo', 'normale', 'svelto'][c.velocita === 0.75 ? 1 : c.velocita === 1.35 ? 3 : 2], 'velocita', 0, 0, 0)}
-        <div class="riga voce-riga"><span>Voce</span>${voci.length
+        <div class="riga"><span>Banditore</span><button data-k="voceReg" data-d="-1">meno</button><b>${c.voceReg === false ? 'iPad' : 'registrata'}</b><button data-k="voceReg" data-d="1">più</button></div>
+        <div class="riga voce-riga"><span>${c.voceReg === false ? 'Voce' : 'Voce iPad'}</span>${voci.length
           ? `<select id="sceltaVoce">${voci.map((v) => `<option value="${esc(v.name)}" ${v.name === voceInUso() ? 'selected' : ''}>${esc(v.name.replace(/\s*\((italiano|italian|italia|italy)\b.*$/i, ''))}</option>`).join('')}</select>`
           : '<em>nessuna voce italiana</em>'}<button id="provaVoce">prova</button></div>
         ${this.riga('Velocità voce', Math.round((c.voceVel || 1) * 100) + '%', 'voceVel', 0.05, 0.7, 1.4)}
@@ -196,6 +199,10 @@ export class VistaTV {
           this.b.cfg(key, passo(c[key] || 1, d, Number(b.dataset.min), Number(b.dataset.max)));
           impostaVoce({ vel: this.b.S.cfg.voceVel || 1, tono: this.b.S.cfg.voceTono || 1 });
           this.provaVoce();
+        } else if (key === 'voceReg') {
+          this.b.cfg('voceReg', c.voceReg === false);
+          setRegistrata(this.b.S.cfg.voceReg !== false);
+          this.provaVoce();
         } else if (key === 'nCarte') {
           this.b.cfg('nCarte', passo(c.nCarte || 40, d, 6, 40));
         } else this.b.cfg(key, passo(c[key], d, Number(b.dataset.min), Number(b.dataset.max)));
@@ -208,6 +215,10 @@ export class VistaTV {
   }
   provaVoce() {
     sbloccaAudio();
+    zitto();
+    const reg = diciRegistrata('{nome} alza la mano: {cifra}!', { cifra: 250, nome: 'Stefano' })
+      || diciRegistrata(FRASI.benvenuto[0][0], {});
+    if (reg) return;
     parla('Signore e signori, benvenuti alla grande fiera di Natale! Chi offre due euro e cinquanta?', { interrompi: true });
   }
   riga(t, v, k, d, min, max) {

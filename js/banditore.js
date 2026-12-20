@@ -4,6 +4,7 @@ import { RADICE, nuovoCodice } from './rete.js';
 import { ACCEL, CARTE, CARTA, INDIZI, COLORI, euro, euroParlato, mescola, caso, RIPARTIZIONE, vincentiPerGiocatori, conArticolo } from './dati.js';
 import { frase } from './frasi.js';
 import { parla, zitto, suona } from './suoni.js';
+import { diciRegistrata } from './voce.js';
 
 // i rilanci sono sempre di 50 centesimi: gli importi finiscono per ,00 o ,50
 export const PASSO = 50;
@@ -116,7 +117,9 @@ export class Banditore {
     const f = frase(tipo, dati);
     this.S.banditore = { testo: f.testo, posa: f.posa, n: (this.S.banditore?.n || 0) + 1 };
     this.salva();
-    const fine = parla(f.voce, { interrompi });
+    if (interrompi) zitto();
+    // prima la voce registrata del banditore; se per questa frase non c'è, la sintesi dell'iPad
+    const fine = diciRegistrata(f.modello, { ...d, cartaTesto: dati.cartaVoce }) || parla(f.voce, { interrompi });
     this.vista.banditore(this.S.banditore, fine);
     return fine;
   }

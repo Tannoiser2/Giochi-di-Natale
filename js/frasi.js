@@ -288,7 +288,7 @@ export function frase(tipo, dati = {}) {
   const l = FRASI[tipo];
   const [t, posa] = l[Math.floor(Math.random() * l.length)];
   const alt = POSE_MOMENTO[tipo];
-  return { testo: riempi(t, dati), voce: riempiVoce(t, dati), posa: alt ? alt[Math.floor(Math.random() * alt.length)] : posa };
+  return { modello: t, testo: riempi(t, dati), voce: riempiVoce(t, dati), posa: alt ? alt[Math.floor(Math.random() * alt.length)] : posa };
 }
 export function riempi(t, d) {
   const s = t.replace(/\{(\w+)\}/g, (_, k) => (d[k] !== undefined ? d[k] : ''));

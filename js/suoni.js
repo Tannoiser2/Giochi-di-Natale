@@ -11,6 +11,12 @@ export function sbloccaAudio() {
   } catch (e) { /* niente audio */ }
 }
 export function setAudio(v) { audioAttivo = v; }
+// contesto audio condiviso (serve anche alla voce registrata); null se il browser non ha audio
+export function contesto() { sbloccaAudio(); return ctx; }
+// chi altro parla (la voce registrata) si ferma insieme alla sintesi
+let altriFermi = [];
+export function registraFermo(fn) { altriFermi.push(fn); }
+function fermaAltri() { for (const f of altriFermi) try { f(); } catch (e) { /* ok */ } }
 
 function nota(f, t0, dur, tipo = 'sine', vol = 0.2, f2 = null) {
   if (!ctx || !audioAttivo) return;
@@ -61,7 +67,7 @@ let voce = null;
 let sceltaNome = '';
 let velVoce = 1.0, tonoVoce = 1.0;
 export let voceAttiva = true;
-export function setVoce(v) { voceAttiva = v; if (!v) try { speechSynthesis.cancel(); } catch (e) { /* ok */ } }
+export function setVoce(v) { voceAttiva = v; if (!v) { fermaAltri(); try { speechSynthesis.cancel(); } catch (e) { /* ok */ } } }
 
 // punteggio: più alto = voce più naturale
 function qualita(v) {
@@ -122,4 +128,5 @@ export function parla(testo, { interrompi = false } = {}) {
     } catch (e) { setTimeout(ok, stima); }
   });
 }
-export function zitto() { try { speechSynthesis.cancel(); } catch (e) { /* ok */ } }
+export function zitto() { fermaAltri(); try { speechSynthesis.cancel(); } catch (e) { /* ok */ } }
+export const parlaSintesi = (t, o) => (t && t.trim() ? parla(t, o) : Promise.resolve());

@@ -31,7 +31,7 @@ function errore(e) {
 
 async function tv() {
   document.body.classList.add('modo-tv');
-  const [{ VistaTV }, { Banditore }] = await Promise.all([import('./tv.js'), import('./banditore.js')]);
+  const [{ VistaTV }, { Banditore }, { caricaIndice, setRegistrata }] = await Promise.all([import('./tv.js'), import('./banditore.js'), import('./voce.js')]);
   const rete = creaRete();
   await rete.init();
   const salvata = localStorage.getItem('mif_tv');
@@ -62,6 +62,8 @@ async function tv() {
         if (nb) b.aggiungiBot(nb);
       }
       setVoce(b.S.cfg.voce !== false);
+      setRegistrata(b.S.cfg.voceReg !== false);
+      caricaIndice();
       impostaVoce({ nome: b.S.cfg.voceNome || '', vel: b.S.cfg.voceVel || 1, tono: b.S.cfg.voceTono || 1 });
       ok();
     };

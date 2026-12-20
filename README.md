@@ -102,3 +102,11 @@ schede dello stesso browser, `?s=CODICE&rete=locale`.
 Il workflow `Pubblica` parte a mano (Actions → Pubblica → Run workflow) oppure con un commit che contiene `[pubblica]`.
 Questo gioco resta su GitHub Pages pubblico (e non sulla ludoteca privata Cloudflare) perché gli ospiti devono poter
 entrare dal telefono senza login.
+
+## Voce registrata del banditore
+
+La cartella `voce/` contiene la voce di Stefano tagliata in 386 clip mp3: `frasi/` (frasi intere), `pezzi/`
+(pezzi di frase), `soldi/` (importi), `carte/`, `indizi/`, `numeri/`, `nomi/`, più `indice.json` che lega
+ogni testo al suo file. `js/voce.js` monta le frasi pezzo per pezzo; quello che non è registrato (un nome
+nuovo, un importo oltre i 30 euro fuori elenco) lo dice la voce dell'iPad. Nelle regole della casa la riga
+«Banditore» passa da voce registrata a voce dell'iPad.
