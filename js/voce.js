@@ -96,47 +96,93 @@ function segnaposto(k, d) {
   }
   return [{ t: String(v) }];
 }
-// Trasforma un modello di frase in una sequenza di file (f) e testi da far dire all'iPad (t)
+// Pausa prima di un pezzo, secondo la punteggiatura che lo separa dal precedente: dentro la frase i pezzi
+// si attaccano quasi senza respiro, dopo una virgola c'è un attimo, dopo ! ? . una pausa vera.
+function pausa(sep) {
+  if (/\.\.\.|…/.test(sep)) return 0.32;
+  if (/[.!?]/.test(sep)) return 0.26;
+  if (/[,:;]/.test(sep)) return 0.12;
+  return 0.02;
+}
+// Trasforma un modello di frase in una sequenza di file (f) e testi da far dire all'iPad (t);
+// g = pausa in secondi prima del pezzo
 export function scomponi(modello, d) {
   if (!indice) return null;
   const F = indice.file;
-  if (!/\{/.test(modello)) return F['frasi:' + modello] ? [{ f: F['frasi:' + modello] }] : null;
+  if (!/\{/.test(modello)) return F['frasi:' + modello] ? [{ f: F['frasi:' + modello], g: 0 }] : null;
   const parti = [];
+  let sep = '';
   for (const pezzo of modello.split(/(\{\w+\})/)) {
     const m = pezzo.match(/^\{(\w+)\}$/);
-    if (m) { parti.push(...segnaposto(m[1], d)); continue; }
+    if (m) {
+      const nuovi = segnaposto(m[1], d);
+      nuovi.forEach((x, n) => { x.g = n ? 0.02 : pausa(sep); });
+      parti.push(...nuovi);
+      sep = '';
+      continue;
+    }
     const p = pulisci(pezzo);
-    if (!p || soloPunteggiatura(p)) continue;
-    parti.push(F['pezzi:' + p] ? { f: F['pezzi:' + p] } : { t: p });
+    if (!p || soloPunteggiatura(p)) { sep += pezzo; continue; }
+    const testa = sep + pezzo.slice(0, pezzo.indexOf(p[0]));
+    parti.push(F['pezzi:' + p] ? { f: F['pezzi:' + p], g: pausa(testa) } : { t: p, g: pausa(testa) });
+    // la punteggiatura in coda al pezzo vale per il pezzo che segue
+    sep = (pezzo.match(/[\s!?.,:;…]*$/) || [''])[0];
   }
+  if (parti.length) parti[0].g = 0;
   // se non c'è neanche un pezzo registrato, meglio la sintesi intera (suona più naturale)
   return parti.some((x) => x.f) ? parti : null;
 }
 
 // ------------------------------------------------------------------ riproduzione
-let corrente = null; // { fermo: bool, sorgenti: [] }
+// Dove comincia e finisce davvero la voce dentro una clip (il resto è silenzio o respiro):
+// misurato sul suono decodificato, così vale anche con il ritardo che ogni browser aggiunge agli mp3.
+const bordiCache = new WeakMap();
+function bordi(b) {
+  if (bordiCache.has(b)) return bordiCache.get(b);
+  const d = b.getChannelData(0), sr = b.sampleRate, n = Math.floor(sr * 0.01), fr = [];
+  for (let i = 0; i + n <= d.length; i += n) {
+    let q = 0;
+    for (let k = i; k < i + n; k++) q += d[k] * d[k];
+    fr.push(Math.sqrt(q / n));
+  }
+  const picco = Math.max(...fr, 1e-6);
+  const su = picco * 0.06, giu = picco * 0.025;   // l'attacco deciso, la coda più morbida (le s finali)
+  let a = fr.findIndex((v) => v > su), z = fr.length - 1;
+  while (z > 0 && fr[z] < giu) z--;
+  if (a < 0) a = 0;
+  const r = { da: Math.max(0, a * 0.01 - 0.025), a: Math.min(b.duration, (z + 1) * 0.01 + 0.04) };
+  bordiCache.set(b, r);
+  return r;
+}
+let corrente = null; // { fermo, sorgenti, timer }
 export function zittisciRegistrata() {
   if (!corrente) return;
   corrente.fermo = true;
   for (const s of corrente.sorgenti) try { s.stop(); } catch (e) { /* ok */ }
+  clearTimeout(corrente.timer);
   corrente = null;
 }
 registraFermo(zittisciRegistrata);
-function suonaBuffer(b, stato) {
-  return new Promise((ok) => {
-    const ctx = contesto();
-    const s = ctx.createBufferSource();
+// Mette in fila sull'orologio audio una serie di clip (niente setTimeout tra un pezzo e l'altro):
+// ognuna parte dalla sua prima sillaba e la successiva entra appena finisce l'ultima, più la pausa.
+function suonaFila(fila, stato) {
+  const ctx = contesto();
+  let t = ctx.currentTime + 0.03;
+  for (const { b, g } of fila) {
+    const { da, a } = bordi(b);
+    t += g;
+    const s = ctx.createBufferSource(), v = ctx.createGain();
     s.buffer = b;
-    s.connect(ctx.destination);
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(1, t + 0.012);
+    v.gain.setValueAtTime(1, t + (a - da) - 0.03);
+    v.gain.linearRampToValueAtTime(0, t + (a - da));
+    s.connect(v).connect(ctx.destination);
+    s.start(t, da, a - da + 0.01);
     stato.sorgenti.push(s);
-    // le clip hanno già un filo di silenzio in coda: la successiva parte un attimo prima
-    const durata = Math.max(0.05, b.duration - 0.07);
-    let fatto = false;
-    const fine = () => { if (!fatto) { fatto = true; ok(); } };
-    s.onended = fine;
-    setTimeout(fine, durata * 1000 + 60);
-    s.start();
-  });
+    t += a - da;
+  }
+  return new Promise((ok) => { stato.timer = setTimeout(ok, Math.max(0, t - ctx.currentTime) * 1000 + 30); });
 }
 // Dice il modello con la voce registrata. Torna una promessa, oppure null se non c'è niente di registrato.
 export function diciRegistrata(modello, d, { interrompi = false } = {}) {
@@ -144,18 +190,22 @@ export function diciRegistrata(modello, d, { interrompi = false } = {}) {
   const parti = scomponi(modello, d);
   if (!parti) return null;
   if (interrompi) zittisciRegistrata();
-  const stato = { fermo: false, sorgenti: [] };
+  const stato = { fermo: false, sorgenti: [], timer: 0 };
   corrente = stato;
-  // decodifica tutto in anticipo, in parallelo, così i pezzi si susseguono senza buchi
   const pronti = parti.map((p) => (p.f ? buffer(p.f).catch(() => null) : null));
   return (async () => {
+    let fila = [];
     for (let i = 0; i < parti.length; i++) {
-      if (stato.fermo) return;
       const p = parti[i];
       const b = p.f ? await pronti[i] : null;
-      if (b) await suonaBuffer(b, stato);
-      else await parlaSintesi(p.t || '');
+      if (stato.fermo) return;
+      if (b) { fila.push({ b, g: fila.length || i === 0 ? p.g : 0 }); continue; }
+      // un pezzo da far dire all'iPad: prima finisce la fila registrata, poi parla la sintesi
+      if (fila.length) { await suonaFila(fila, stato); fila = []; }
+      if (stato.fermo) return;
+      await parlaSintesi(p.t || '');
     }
+    if (fila.length && !stato.fermo) await suonaFila(fila, stato);
     if (corrente === stato) corrente = null;
   })();
 }
