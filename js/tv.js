@@ -167,8 +167,8 @@ export class VistaTV {
       <div class="sala-cfg">
         <h2>Regole della casa</h2>
         ${this.riga('Posta a testa', euro(c.posta), 'posta', 50, 50, 2000)}
-        ${this.riga("Base d'asta", euro(c.base), 'base', 10, 10, 500)}
-        ${this.riga('Rilancio minimo', euro(c.passo), 'passo', 10, 10, 200)}
+        ${this.riga("Base d'asta", euro(c.base), 'base', 50, 50, 500)}
+        <div class="riga"><span>Rilancio</span><b class="fisso">sempre 0,50 €</b></div>
         ${this.riga('Carte in regalo', String(c.regalo), 'regalo', 1, 0, 3)}
         ${this.riga('Carte vincenti', c.vincenti ? String(c.vincenti) : 'automatico', 'vincenti', 1, 0, 6)}
         ${this.riga('Carte in gioco', (c.nCarte || 40) >= 40 ? 'tutte (40)' : String(c.nCarte), 'nCarte', 2, 6, 40)}

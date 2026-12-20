@@ -5,7 +5,18 @@ import { ACCEL, CARTE, CARTA, INDIZI, COLORI, euro, euroParlato, mescola, caso, 
 import { frase } from './frasi.js';
 import { parla, zitto, suona } from './suoni.js';
 
-const CFG_BASE = { posta: 100, base: 20, passo: 10, regalo: 1, vincenti: 0, velocita: 1, voce: true, nCarte: 40 };
+// i rilanci sono sempre di 50 centesimi: gli importi finiscono per ,00 o ,50
+export const PASSO = 50;
+const CFG_BASE = { posta: 100, base: 50, passo: PASSO, regalo: 1, vincenti: 0, velocita: 1, voce: true, nCarte: 40 };
+
+// impostazioni salvate con le regole vecchie (rilanci da 10 centesimi): tutto a multipli di 50 centesimi
+function a50(v, min = 50) { return Math.max(min, Math.round((Number(v) || 0) / 50) * 50); }
+function sistemaCfg(c) {
+  c.passo = PASSO;
+  c.base = a50(c.base);
+  c.posta = a50(c.posta);
+  return c;
+}
 
 export class Banditore {
   constructor(rete, vista) {
@@ -31,7 +42,7 @@ export class Banditore {
     this.codice = codice;
     await this.rete.set(`${this.p}/host`, this.rete.uid);
     await this.rete.set(`${this.p}/created`, Date.now());
-    const cfg = { ...CFG_BASE, ...(JSON.parse(localStorage.getItem('mif_cfg') || '{}')) };
+    const cfg = sistemaCfg({ ...CFG_BASE, ...(JSON.parse(localStorage.getItem('mif_cfg') || '{}')) });
     this.S = {
       v: 1, codice, fase: 'attesa', cfg, giocatori: {}, conti: {}, nere: {}, mazzo: [], tentativi: {}, eliminate: [],
       coperte: {}, lotto: null, nLotti: 0, rosse: null, mercato: null, indizio: null, proposte: {}, vincite: [],
@@ -50,6 +61,7 @@ export class Banditore {
     if (h !== this.rete.uid || !st) return false;
     this.codice = codice;
     this.S = JSON.parse(st);
+    this.S.cfg = sistemaCfg(this.S.cfg);
     this.S.mercato = null;
     this.S.coperte = this.S.coperte || {};
     this.ascolta();
@@ -297,7 +309,7 @@ export class Banditore {
         if (silenzi === 1) { await this.di('silenzio1'); continue; }
         if (silenzi === 2 && !L.ribassato && L.base > S.cfg.passo) {
           L.ribassato = true;
-          L.base = Math.max(S.cfg.passo, Math.round(L.base / 2 / 10) * 10);
+          L.base = Math.max(PASSO, Math.round(L.base / 2 / 50) * 50);
           this.salva();
           await this.di('ribasso', { cifra: L.base });
           continue;
@@ -401,7 +413,7 @@ export class Banditore {
     // con poche figure le carte vincenti non possono essere più della metà
     const W = Math.max(2, Math.min(S.cfg.vincenti || vincentiPerGiocatori(giocatori.length), Math.floor(figure.length / 2)));
     const perc = RIPARTIZIONE[W];
-    const premi = perc.map((p) => Math.floor((tot * p) / 100 / 10) * 10);
+    const premi = perc.map((p) => Math.floor((tot * p) / 100 / 50) * 50);
     premi[premi.length - 1] += tot - premi.reduce((a, b) => a + b, 0);
     const tutte = mescola(figure);
     S.rosse = { vincenti: tutte.slice(0, W), premi, daSvelare: tutte.slice(W), svelate: [], premiate: [], riporto: 0 };

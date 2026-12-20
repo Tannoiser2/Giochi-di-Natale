@@ -166,7 +166,8 @@ export class Telefono {
     if (L.stato === 'aperto' && !S.pausa) {
       if (m && m.uid === this.me) azione = `<div class="intesta">Sei in testa con ${euro(m.v)}!</div>`;
       else {
-        const pi = [prossima, prossima + 40, prossima + 90, prossima + 190];
+        // rilanci da 0,50, 1,00 e 2,00 sull'offerta attuale
+        const pi = [prossima, prossima + 50, prossima + 150];
         azione = `<div class="offri">${pi.map((v, i) => `<button class="${i === 0 ? 'primo' : ''}" data-offri="${v}"><small>offro</small>${euro(v)}</button>`).join('')}</div>`;
         if (this.inviata && this.inviata.lotto === L.id && Date.now() - this.inviata.t < 2500) azione += '<div class="inviata">offerta inviata...</div>';
       }
@@ -353,7 +354,7 @@ export class Telefono {
   chiudiFoglio() { const v = document.getElementById('velo'); v.classList.remove('vis'); v.innerHTML = ''; this.foglioAperto = null; }
 
   prezzoHtml() {
-    return `<div class="prezzo"><button data-d="-50">- 0,50</button><button data-d="-10">- 0,10</button><b id="prezzo"></b><button data-d="10">+ 0,10</button><button data-d="50">+ 0,50</button><button data-d="100">+ 1,00</button></div>`;
+    return `<div class="prezzo"><button data-d="-100">- 1,00</button><button data-d="-50">- 0,50</button><b id="prezzo"></b><button data-d="50">+ 0,50</button><button data-d="100">+ 1,00</button></div>`;
   }
   legaPrezzo(v, iniziale) {
     let prezzo = iniziale;
