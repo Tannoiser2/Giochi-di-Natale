@@ -119,6 +119,27 @@ export class Telefono {
     this.trattative();
     this.mie();
     this.tavolo();
+    this.sceltaQuota();
+  }
+
+  // Chi entra a fiera iniziata decide se mettere la quota: va tutta ad aumentare il primo premio
+  sceltaQuota() {
+    const S = this.S, io = S.giocatori[this.me];
+    const box = document.querySelector('.quota-scelta');
+    if (!io?.tardi || io.quota || io.senzaQuota || S.fase === 'fine' || this.quotaDecisa) { box?.remove(); return; }
+    if (box) return;
+    const q = S.cfg.posta;
+    const asta = S.fase === 'regali' || S.fase === 'asta';
+    const v = el('div', 'quota-scelta');
+    v.innerHTML = `<div class="foglio">
+      <h2>La fiera è già cominciata!</h2>
+      <p>Vuoi mettere la quota di <b>${euro(q)}</b>? Va tutta ad aumentare il <b>primo premio</b>${asta ? ' e ricevi subito il regalo della casa' : ''}.</p>
+      <button class="bottone grande" id="siQuota">Sì, metto ${euro(q)}</button>
+      <button class="bottone chiaro" id="noQuota">No, compro e scambio e basta</button>
+    </div>`;
+    document.body.appendChild(v);
+    v.querySelector('#siQuota').onclick = () => { this.quotaDecisa = true; this.manda({ tipo: 'quota' }); suona('moneta'); v.remove(); };
+    v.querySelector('#noQuota').onclick = () => { this.quotaDecisa = true; this.manda({ tipo: 'noQuota' }); v.remove(); };
   }
 
   palco() {

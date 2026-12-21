@@ -161,6 +161,7 @@ export function zittisciRegistrata() {
   corrente.fermo = true;
   for (const s of corrente.sorgenti) try { s.stop(); } catch (e) { /* ok */ }
   clearTimeout(corrente.timer);
+  corrente.finito?.(); // chi aspettava la fine della frase non deve restare appeso
   corrente = null;
 }
 registraFermo(zittisciRegistrata);
@@ -184,7 +185,7 @@ function suonaFila(fila, stato) {
     stato.sorgenti.push(s);
     t += a - da;
   }
-  return new Promise((ok) => { stato.timer = setTimeout(ok, Math.max(0, t - ctx.currentTime) * 1000 + 30); });
+  return new Promise((ok) => { stato.finito = ok; stato.timer = setTimeout(ok, Math.max(0, t - ctx.currentTime) * 1000 + 30); });
 }
 // Dice il modello con la voce registrata. Torna una promessa, oppure null se non c'è niente di registrato.
 export function diciRegistrata(modello, d, { interrompi = false } = {}) {

@@ -40,6 +40,19 @@ let vendita = false;
 while (Date.now() - t0 < 14 * 60 * 1000) {
   const S = await tv.evaluate(() => window.banditore.S);
   if (S.fase !== ultimaFase) { console.log('fase', S.fase, Math.round((Date.now() - t0) / 1000) + 's'); ultimaFase = S.fase; }
+  // chi arriva tardi (TARDI=1): entra durante l'asta e mette la quota per il primo premio
+  if (process.env.TARDI && S.fase === 'asta' && !fatte.has('tardi') && (S.nLotti || 0) >= 3) {
+    fatte.add('tardi');
+    const t = await ctx.newPage();
+    await t.setViewportSize({ width: 390, height: 844 });
+    t.on('pageerror', (e) => errori.push('tardi: ' + e.message));
+    await t.goto(BASE + `?s=${codice}&rete=locale`);
+    await t.fill('#nome', 'Ritardatario');
+    await t.click('#entra');
+    await t.waitForSelector('#siQuota', { timeout: 10000 }).catch(() => errori.push('scelta quota non mostrata'));
+    await t.screenshot({ path: `${OUT}/05b_tel_quota.png` });
+    await t.click('#siQuota').catch(() => {});
+  }
   // i telefoni fanno offerte ogni tanto
   for (const [i, t] of tel.entries()) {
     const b = await t.$$('.offri button');
@@ -121,6 +134,7 @@ const scambi = U.reduce((a, u) => a + S.conti[u].scambi, 0);
 console.log('codice finale', S.codice, 'fase finale', S.fase, 'montepremi', S.montepremi, 'raccolto', tot, 'premi pagati', premi, 'riporto', S.rosse?.riporto, 'somma scambi', scambi, 'cassa virtuali', S.cassaVirt);
 console.log('vincite', JSON.stringify(S.vincite));
 console.log('ridistribuzione', JSON.stringify(S.ridistribuzione));
+console.log('premi', JSON.stringify(S.rosse?.premi), 'quota primo', S.extraPrimo, 'giocatori', JSON.stringify(Object.values(S.giocatori).map((g) => [g.nome, g.tardi, g.quota])));
 if (S.montepremi !== tot) errori.push('montepremi diverso dal raccolto');
 // tutti i soldi veri tornano ai giocatori veri: premi + quote + scambi + riporto = raccolto
 if (premi + scambi + (S.rosse?.riporto || 0) !== tot) errori.push('i conti dei soldi veri non tornano');

@@ -29,6 +29,7 @@ export class Banditore {
     this.avanti = false;
     this.inCorso = false;
     this.bot = [];
+    this.codaVoce = Promise.resolve(); this.nVoce = 0; this.taglioVoce = 0;
   }
 
   get p() { return `${RADICE}/${this.codice}`; }
@@ -119,9 +120,20 @@ export class Banditore {
     const f = frase(tipo, dati);
     this.S.banditore = { testo: f.testo, posa: f.posa, n: (this.S.banditore?.n || 0) + 1 };
     this.salva();
-    if (interrompi) zitto();
-    // prima la voce registrata del banditore; se per questa frase non c'è, la sintesi dell'iPad
-    const fine = diciRegistrata(f.modello, { ...d, cartaTesto: dati.cartaVoce }) || parla(f.voce, { interrompi });
+    // Le frasi si mettono in fila: una voce sola alla volta (registrata o dell'iPad), mai due insieme.
+    // «interrompi» zittisce quella in corso e salta quelle in attesa; se in coda ce ne sono troppe,
+    // le più vecchie (ormai superate) si saltano.
+    const id = ++this.nVoce;
+    if (interrompi) { this.taglioVoce = id; zitto(); }
+    const parlaOra = () => {
+      if (id < (this.taglioVoce || 0) || this.nVoce - id >= 3) return null;
+      // prima la voce registrata del banditore; se per questa frase non c'è, la sintesi dell'iPad
+      const p = diciRegistrata(f.modello, { ...d, cartaTesto: dati.cartaVoce }) || parla(f.voce);
+      // rete di sicurezza: una voce che non risponde non deve mai bloccare la fiera
+      return Promise.race([p, new Promise((r) => setTimeout(r, 15000))]);
+    };
+    const fine = this.codaVoce.then(parlaOra, parlaOra);
+    this.codaVoce = fine.catch(() => null);
     this.vista.banditore(this.S.banditore, fine);
     return fine;
   }
@@ -151,16 +163,8 @@ export class Banditore {
     S.giocatori[uid] = { nome: this.nomeUnico(nome, uid), colore: COLORI[ord % COLORI.length], ord, bot: !!g.bot };
     if (g.virt) Object.assign(S.giocatori[uid], { virt: true, pers: g.pers });
     S.conti[uid] = { posta: 0, aste: 0, scambi: 0, premi: 0 };
-    // chi arriva a fiera iniziata paga la posta (se l'asta è ancora aperta) e riceve il regalo
-    if (S.fase === 'regali' || S.fase === 'asta') {
-      S.conti[uid].posta = S.cfg.posta;
-      for (let i = 0; i < S.cfg.regalo && S.mazzo.length; i++) {
-        const id = S.mazzo.shift();
-        S.nere[id] = uid;
-        S.coperte[id] = true;
-        this.evento('regalo', { uid, carte: [id] });
-      }
-    }
+    // chi arriva a fiera iniziata sceglie dal telefono se mettere la quota (che va tutta al primo premio)
+    if (S.fase !== 'attesa' && !g.virt) S.giocatori[uid].tardi = true;
     this.salva();
     this.vista.aggiorna(S);
     if (!g.virt && (S.fase === 'attesa' || Math.random() < 0.6)) this.di('arrivo', { nome: S.giocatori[uid].nome });
@@ -220,7 +224,8 @@ export class Banditore {
     S.serie = null; S.sfortuna = null; S.pochi = [];
     // i compratori virtuali non mettono la posta: nel salvadanaio ci sono solo soldi veri
     for (const uid of Object.keys(S.giocatori)) S.conti[uid] = { posta: S.giocatori[uid].virt ? 0 : S.cfg.posta, aste: 0, scambi: 0, premi: 0 };
-    S.cassaVirt = 0; S.ridistribuzione = null;
+    S.cassaVirt = 0; S.ridistribuzione = null; S.extraPrimo = 0;
+    for (const g of Object.values(S.giocatori)) { delete g.tardi; delete g.quota; delete g.senzaQuota; }
     this.salva();
     this.regia();
   }
@@ -228,7 +233,7 @@ export class Banditore {
   async nuovaPartita() {
     const S = this.S;
     S.fase = 'attesa'; S.lotto = null; S.rosse = null; S.mercato = null; S.indizio = null; S.nLotti = 0;
-    S.nere = {}; S.coperte = {}; S.eliminate = []; S.vincite = []; S.proposte = {}; S.montepremi = 0; S.cassaVirt = 0; S.ridistribuzione = null;
+    S.nere = {}; S.coperte = {}; S.eliminate = []; S.vincite = []; S.proposte = {}; S.montepremi = 0; S.cassaVirt = 0; S.ridistribuzione = null; S.extraPrimo = 0;
     for (const uid of Object.keys(S.conti)) S.conti[uid] = { posta: 0, aste: 0, scambi: 0, premi: 0 };
     this.salva();
     this.vista.tutto(S);
@@ -433,12 +438,16 @@ export class Banditore {
     // nel montepremi entrano solo i soldi dei giocatori veri (le offerte dei virtuali sono di cartone)
     for (const u of umani(S)) tot += (S.conti[u].posta || 0) + (S.conti[u].aste || 0);
     S.montepremi = tot;
+    // le quote di chi è arrivato tardi vanno tutte al primo premio
+    const extra = Math.min(S.extraPrimo || 0, tot);
+    tot -= extra;
     const figure = S.figure || CARTE.map((c) => c.id);
     // con poche figure le carte vincenti non possono essere più della metà
     const W = Math.max(2, Math.min(S.cfg.vincenti || vincentiPerGiocatori(giocatori.length), Math.floor(figure.length / 2)));
     const perc = RIPARTIZIONE[W];
     const premi = perc.map((p) => Math.floor((tot * p) / 100 / 50) * 50);
-    premi[premi.length - 1] += tot - premi.reduce((a, b) => a + b, 0);
+    premi[premi.length - 1] += tot - premi.reduce((a, b) => a + b, 0) + extra;
+    tot += extra;
     const tutte = mescola(figure);
     S.rosse = { vincenti: tutte.slice(0, W), premi, daSvelare: tutte.slice(W), svelate: [], premiate: [], riporto: 0 };
     this.salva();
@@ -603,9 +612,38 @@ export class Banditore {
   }
 
   // ---------------------------------------------------------------- trattative tra giocatori
+  // Chi entra a fiera iniziata e decide di mettere la quota: va tutta ad aumentare il primo premio
+  // (il più grosso, l'ultimo che si assegna). Se l'asta è ancora aperta riceve anche il regalo.
+  quotaTardiva(uid) {
+    const S = this.S, g = S.giocatori[uid];
+    if (!g || !g.tardi || g.quota || g.virt || S.fase === 'fine' || S.fase === 'attesa') return;
+    const q = S.cfg.posta;
+    g.quota = true;
+    S.conti[uid].posta += q;
+    if (S.rosse) {
+      S.rosse.premi[S.rosse.premi.length - 1] += q;
+      S.montepremi += q;
+    } else S.extraPrimo = (S.extraPrimo || 0) + q;
+    if (S.fase === 'regali' || S.fase === 'asta') {
+      for (let i = 0; i < S.cfg.regalo && S.mazzo.length; i++) {
+        const id = S.mazzo.shift();
+        S.nere[id] = uid;
+        S.coperte[id] = true;
+        this.evento('regalo', { uid, carte: [id] });
+      }
+    }
+    this.salva();
+    this.evento('quota', { uid, v: q });
+    suona('moneta');
+    this.vista.aggiorna(S);
+    this.di('quotaPrimo', { nome: g.nome, cifra: q });
+  }
+
   richiesta(k, q) {
     const S = this.S;
     if (!S || !q || !S.giocatori[q.da]) return;
+    if (q.tipo === 'quota') { this.quotaTardiva(q.da); return; }
+    if (q.tipo === 'noQuota') { if (S.giocatori[q.da].tardi) { S.giocatori[q.da].senzaQuota = true; this.salva(); } return; }
     if (!['regali', 'asta', 'premi', 'svela', 'finale'].includes(S.fase)) return;
     if (q.tipo === 'proponi') {
       const prezzo = Math.round(Number(q.prezzo));

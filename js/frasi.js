@@ -127,6 +127,10 @@ export const FRASI = {
     ['{carta}! Vince {nome}: {cifra}! Che fortuna!', 'festeggia'],
     ['Evviva {nome}! {carta} vale {cifra}!', 'festeggia'],
   ],
+  quotaPrimo: [
+    ['{nome} mette la sua quota: {cifra} in più sul primo premio!', 'applaude'],
+    ['Che signore! {nome} aggiunge {cifra} al primo premio!', 'festeggia'],
+  ],
   vinceVirtuale: [
     ['Ma {nome} è un compratore virtuale: il suo premio andrà ai vincitori in carne e ossa!', 'occhiolino'],
     ['{nome} non ha tasche vere: quel premio finisce ai vincitori veri, alla fine!', 'ride'],
