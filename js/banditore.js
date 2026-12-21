@@ -224,7 +224,7 @@ export class Banditore {
     S.serie = null; S.sfortuna = null; S.pochi = [];
     // i compratori virtuali non mettono la posta: nel salvadanaio ci sono solo soldi veri
     for (const uid of Object.keys(S.giocatori)) S.conti[uid] = { posta: S.giocatori[uid].virt ? 0 : S.cfg.posta, aste: 0, scambi: 0, premi: 0 };
-    S.cassaVirt = 0; S.ridistribuzione = null; S.extraPrimo = 0;
+    S.cassaVirt = 0; S.ridistribuzione = null; S.extraPrimo = 0; S.scambiChiusi = false;
     for (const g of Object.values(S.giocatori)) { delete g.tardi; delete g.quota; delete g.senzaQuota; }
     this.salva();
     this.regia();
@@ -233,7 +233,7 @@ export class Banditore {
   async nuovaPartita() {
     const S = this.S;
     S.fase = 'attesa'; S.lotto = null; S.rosse = null; S.mercato = null; S.indizio = null; S.nLotti = 0;
-    S.nere = {}; S.coperte = {}; S.eliminate = []; S.vincite = []; S.proposte = {}; S.montepremi = 0; S.cassaVirt = 0; S.ridistribuzione = null; S.extraPrimo = 0;
+    S.nere = {}; S.coperte = {}; S.eliminate = []; S.vincite = []; S.proposte = {}; S.montepremi = 0; S.cassaVirt = 0; S.ridistribuzione = null; S.extraPrimo = 0; S.scambiChiusi = false;
     for (const uid of Object.keys(S.conti)) S.conti[uid] = { posta: 0, aste: 0, scambi: 0, premi: 0 };
     this.salva();
     this.vista.tutto(S);
@@ -563,7 +563,14 @@ export class Banditore {
     if (!R.premiate.length) await this.di('finale');
     while (R.premiate.length < R.vincenti.length) {
       const i = R.premiate.length, W = R.vincenti.length;
-      if (i >= W - 2) await this.mercato(Math.max(1, Math.round(this.vel(18000) / 1000)), 'ultimoMercato');
+      // l'ultimo mercato si apre una volta sola, prima di svelare i premi; poi gli scambi sono chiusi
+      if (i === 0 && !S.scambiChiusi) {
+        await this.mercato(Math.max(1, Math.round(this.vel(18000) / 1000)), 'ultimoMercato');
+        S.scambiChiusi = true;
+        S.proposte = {};
+        this.salva();
+        await this.di('scambiChiusi');
+      }
       if (i === W - 1) await this.di('granPremio');
       const id = R.vincenti[i];
       const premio = R.premi[i] + R.riporto;
@@ -645,6 +652,7 @@ export class Banditore {
     if (q.tipo === 'quota') { this.quotaTardiva(q.da); return; }
     if (q.tipo === 'noQuota') { if (S.giocatori[q.da].tardi) { S.giocatori[q.da].senzaQuota = true; this.salva(); } return; }
     if (!['regali', 'asta', 'premi', 'svela', 'finale'].includes(S.fase)) return;
+    if (S.scambiChiusi && ['proponi', 'rispondi'].includes(q.tipo)) return;
     if (q.tipo === 'proponi') {
       const prezzo = Math.round(Number(q.prezzo));
       if (!(prezzo >= 0 && prezzo <= 100000) || !S.giocatori[q.a] || q.a === q.da || !CARTA[q.carta]) return;

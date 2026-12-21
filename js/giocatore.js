@@ -362,7 +362,7 @@ export class Telefono {
   }
   manda(q) { return this.rete.push(`${this.p}/richieste`, { ...q, da: this.me, t: Date.now() }); }
 
-  puoTrattare() { return ['regali', 'asta', 'premi', 'svela', 'finale'].includes(this.S.fase); }
+  puoTrattare() { return ['regali', 'asta', 'premi', 'svela', 'finale'].includes(this.S.fase) && !this.S.scambiChiusi; }
 
   foglio(html, dopo) {
     const v = this.r.querySelector('#velo') || document.getElementById('velo');

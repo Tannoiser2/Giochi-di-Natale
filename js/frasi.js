@@ -122,6 +122,7 @@ export const FRASI = {
     ['È il momento della verità: si scoprono le carte dei premi!', 'pensa'],
   ],
   ultimoMercato: [['Ultima occasione per trattare! {k} secondi!', 'mercato']],
+  scambiChiusi: [['Scambi chiusi! Da adesso ognuno si tiene le sue carte.', 'martello']],
   vince: [
     ['Il premio di {cifra} va a... {nome}! Con {carta}!', 'festeggia'],
     ['{carta}! Vince {nome}: {cifra}! Che fortuna!', 'festeggia'],
