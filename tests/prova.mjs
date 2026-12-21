@@ -29,6 +29,9 @@ for (const nome of ['Stefano', 'Giulia']) {
 await tv.waitForTimeout(1500);
 await tv.screenshot({ path: `${OUT}/01_tv_sala.png` });
 await tel[0].screenshot({ path: `${OUT}/02_tel_attesa.png` });
+// compratori virtuali (VIRT=n)
+for (let i = 0; i < Number(process.env.VIRT || 0); i++) { await tv.click('button[data-k="virtuali"][data-d="1"]'); await tv.waitForTimeout(100); }
+await tv.waitForTimeout(500);
 await tv.click('#apri');
 const fatte = new Set();
 const t0 = Date.now();
@@ -111,14 +114,17 @@ await tv.screenshot({ path: `${OUT}/15_tv_fine.png` });
 await tel[0].screenshot({ path: `${OUT}/16_tel_fine.png`, fullPage: true });
 const S = await tv.evaluate(() => window.banditore.S);
 // controlli di coerenza
-const tot = Object.values(S.conti).reduce((a, c) => a + c.posta + c.aste, 0);
-const premi = Object.values(S.conti).reduce((a, c) => a + c.premi, 0);
-const scambi = Object.values(S.conti).reduce((a, c) => a + c.scambi, 0);
-console.log('codice finale', S.codice, 'fase finale', S.fase, 'montepremi', S.montepremi, 'raccolto', tot, 'premi pagati', premi, 'riporto', S.rosse?.riporto, 'somma scambi', scambi);
+const U = Object.keys(S.giocatori).filter((u) => !S.giocatori[u].virt);
+const tot = U.reduce((a, u) => a + S.conti[u].posta + S.conti[u].aste, 0);
+const premi = U.reduce((a, u) => a + S.conti[u].premi + (S.conti[u].quota || 0), 0);
+const scambi = U.reduce((a, u) => a + S.conti[u].scambi, 0);
+console.log('codice finale', S.codice, 'fase finale', S.fase, 'montepremi', S.montepremi, 'raccolto', tot, 'premi pagati', premi, 'riporto', S.rosse?.riporto, 'somma scambi', scambi, 'cassa virtuali', S.cassaVirt);
 console.log('vincite', JSON.stringify(S.vincite));
+console.log('ridistribuzione', JSON.stringify(S.ridistribuzione));
 if (S.montepremi !== tot) errori.push('montepremi diverso dal raccolto');
-if (premi + (S.rosse?.riporto || 0) !== tot) errori.push('premi + riporto diverso dal montepremi');
-if (scambi !== 0) errori.push('gli scambi non si compensano');
+// tutti i soldi veri tornano ai giocatori veri: premi + quote + scambi + riporto = raccolto
+if (premi + scambi + (S.rosse?.riporto || 0) !== tot) errori.push('i conti dei soldi veri non tornano');
+if (S.cassaVirt) errori.push('cassa dei virtuali non svuotata');
 const tutte = Object.keys(S.nere).length + S.mazzo.length;
 console.log('carte assegnate/ritirate', Object.keys(S.nere).length);
 console.log(errori.length ? 'ERRORI:\n' + errori.join('\n') : 'nessun errore');

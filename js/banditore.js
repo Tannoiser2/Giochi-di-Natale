@@ -5,10 +5,11 @@ import { ACCEL, CARTE, CARTA, INDIZI, COLORI, euro, euroParlato, mescola, caso, 
 import { frase } from './frasi.js';
 import { parla, zitto, suona } from './suoni.js';
 import { diciRegistrata } from './voce.js';
+import { PERSONAGGI, MAX_VIRTUALI, virtuali, umani, giocaAsta, giocaMercato, rispondi as rispondiVirtuale, ridistribuisci } from './virtuali.js';
 
 // i rilanci sono sempre di 50 centesimi: gli importi finiscono per ,00 o ,50
 export const PASSO = 50;
-const CFG_BASE = { posta: 100, base: 50, passo: PASSO, regalo: 1, vincenti: 0, velocita: 1, voce: true, nCarte: 40 };
+const CFG_BASE = { posta: 100, base: 50, passo: PASSO, regalo: 1, vincenti: 0, velocita: 1, voce: true, nCarte: 40, virtuali: 0 };
 
 // impostazioni salvate con le regole vecchie (rilanci da 10 centesimi): tutto a multipli di 50 centesimi
 function a50(v, min = 50) { return Math.max(min, Math.round((Number(v) || 0) / 50) * 50); }
@@ -47,11 +48,12 @@ export class Banditore {
     this.S = {
       v: 1, codice, fase: 'attesa', cfg, giocatori: {}, conti: {}, nere: {}, mazzo: [], tentativi: {}, eliminate: [],
       coperte: {}, lotto: null, nLotti: 0, rosse: null, mercato: null, indizio: null, proposte: {}, vincite: [],
-      banditore: { testo: '', posa: 'saluta', n: 0 }, ev: [], evn: 0, pausa: false, montepremi: 0,
+      banditore: { testo: '', posa: 'saluta', n: 0 }, ev: [], evn: 0, pausa: false, montepremi: 0, cassaVirt: 0, ridistribuzione: null,
     };
     localStorage.setItem('mif_tv', codice);
     this.ascolta();
     this.salva();
+    this.impostaVirtuali(cfg.virtuali || 0, true);
     this.vista.tutto(this.S);
     this.di('benvenuto');
   }
@@ -147,6 +149,7 @@ export class Banditore {
     if (S.fase === 'fine') return;
     const ord = Object.keys(S.giocatori).length;
     S.giocatori[uid] = { nome: this.nomeUnico(nome, uid), colore: COLORI[ord % COLORI.length], ord, bot: !!g.bot };
+    if (g.virt) Object.assign(S.giocatori[uid], { virt: true, pers: g.pers });
     S.conti[uid] = { posta: 0, aste: 0, scambi: 0, premi: 0 };
     // chi arriva a fiera iniziata paga la posta (se l'asta è ancora aperta) e riceve il regalo
     if (S.fase === 'regali' || S.fase === 'asta') {
@@ -160,7 +163,7 @@ export class Banditore {
     }
     this.salva();
     this.vista.aggiorna(S);
-    if (S.fase === 'attesa' || Math.random() < 0.6) this.di('arrivo', { nome: S.giocatori[uid].nome });
+    if (!g.virt && (S.fase === 'attesa' || Math.random() < 0.6)) this.di('arrivo', { nome: S.giocatori[uid].nome });
   }
   nomeUnico(nome, uid) {
     const usati = Object.entries(this.S.giocatori).filter(([u]) => u !== uid).map(([, g]) => g.nome.toLowerCase());
@@ -175,6 +178,21 @@ export class Banditore {
     this.rete.remove(`${this.p}/giocatori/${uid}`);
     Object.values(S.giocatori).sort((a, b) => a.ord - b.ord).forEach((g, i) => { g.ord = i; g.colore = COLORI[i % COLORI.length]; });
     this.salva();
+  }
+  // compratori virtuali: tanti quanti dice la regola della casa, ognuno con il suo carattere
+  impostaVirtuali(n, zitto = false) {
+    const S = this.S;
+    if (!S || S.fase !== 'attesa') return;
+    n = Math.max(0, Math.min(MAX_VIRTUALI, n));
+    const ci = virtuali(S);
+    for (const u of ci.slice(n)) this.togliGiocatore(u);
+    for (const P of PERSONAGGI.slice(ci.length, n)) {
+      const uid = 'virt-' + P.id;
+      this.nuovoGiocatore(uid, { nome: P.nome, bot: true, virt: true, pers: P.id });
+      if (!zitto) this.di('arrivoVirtuale', { nome: P.nome });
+    }
+    this.salva();
+    this.vista.aggiorna(S);
   }
   aggiungiBot(n) {
     const nomi = ['Nonna Pina', 'Zio Gino', 'Zia Carla', 'Nonno Beppe', 'Cugino Leo', 'Marta', 'Babbo', 'Mamma'];
@@ -200,7 +218,9 @@ export class Banditore {
     S.mazzo = mescola(S.figure);
     S.nere = {}; S.coperte = {}; S.eliminate = []; S.tentativi = {}; S.vincite = []; S.proposte = {};
     S.serie = null; S.sfortuna = null; S.pochi = [];
-    for (const uid of Object.keys(S.giocatori)) S.conti[uid] = { posta: S.cfg.posta, aste: 0, scambi: 0, premi: 0 };
+    // i compratori virtuali non mettono la posta: nel salvadanaio ci sono solo soldi veri
+    for (const uid of Object.keys(S.giocatori)) S.conti[uid] = { posta: S.giocatori[uid].virt ? 0 : S.cfg.posta, aste: 0, scambi: 0, premi: 0 };
+    S.cassaVirt = 0; S.ridistribuzione = null;
     this.salva();
     this.regia();
   }
@@ -208,7 +228,7 @@ export class Banditore {
   async nuovaPartita() {
     const S = this.S;
     S.fase = 'attesa'; S.lotto = null; S.rosse = null; S.mercato = null; S.indizio = null; S.nLotti = 0;
-    S.nere = {}; S.coperte = {}; S.eliminate = []; S.vincite = []; S.proposte = {}; S.montepremi = 0;
+    S.nere = {}; S.coperte = {}; S.eliminate = []; S.vincite = []; S.proposte = {}; S.montepremi = 0; S.cassaVirt = 0; S.ridistribuzione = null;
     for (const uid of Object.keys(S.conti)) S.conti[uid] = { posta: 0, aste: 0, scambi: 0, premi: 0 };
     this.salva();
     this.vista.tutto(S);
@@ -410,7 +430,8 @@ export class Banditore {
     const S = this.S;
     const giocatori = Object.keys(S.giocatori);
     let tot = 0;
-    for (const u of giocatori) tot += (S.conti[u].posta || 0) + (S.conti[u].aste || 0);
+    // nel montepremi entrano solo i soldi dei giocatori veri (le offerte dei virtuali sono di cartone)
+    for (const u of umani(S)) tot += (S.conti[u].posta || 0) + (S.conti[u].aste || 0);
     S.montepremi = tot;
     const figure = S.figure || CARTE.map((c) => c.id);
     // con poche figure le carte vincenti non possono essere più della metà
@@ -543,7 +564,15 @@ export class Banditore {
       suona('gira');
       this.evento('svelaPremio', { carta: id, i, v: premio, uid: u });
       await this.attendi(1300);
-      if (u) {
+      if (u && S.giocatori[u].virt) {
+        // vince un compratore virtuale: il premio resta da parte e a fine fiera va ai vincitori veri
+        R.riporto = 0;
+        S.vincite.push({ uid: u, carta: id, v: premio, virt: true });
+        this.evento('vittoria', { uid: u, carta: id, v: premio, virt: true });
+        suona('fanfara');
+        await this.di('vince', { nome: this.nome(u), carta: id, cifra: premio });
+        await this.di('vinceVirtuale', { nome: this.nome(u) });
+      } else if (u) {
         S.conti[u].premi += premio;
         R.riporto = 0;
         S.vincite.push({ uid: u, carta: id, v: premio });
@@ -556,6 +585,14 @@ export class Banditore {
       }
       this.salva();
       await this.attendi(2600);
+    }
+    const rd = ridistribuisci(S);
+    if (rd) {
+      this.salva();
+      this.evento('ridistribuzione', { quote: rd.quote, tot: rd.tot });
+      suona('moneta');
+      await this.di('ridistribuzione', { cifra: rd.tot });
+      await this.attendi(1500);
     }
     S.fase = 'fine';
     S.proposte = {};
@@ -580,13 +617,19 @@ export class Banditore {
       this.salva();
       this.vista.trattativa(S.proposte[k], S);
       this.rispostaBot(k);
+      rispondiVirtuale(this, k);
     } else if (q.tipo === 'rispondi') {
       const p = S.proposte[q.pid];
       if (!p || p.a !== q.da) return;
       delete S.proposte[q.pid];
       const venditore = p.modo === 'vendo' ? p.da : p.a;
       const compratore = p.modo === 'vendo' ? p.a : p.da;
+      // un virtuale paga solo con i soldi veri che ha in cassa (quelli incassati vendendo carte)
+      const virtPaga = S.giocatori[compratore]?.virt;
+      if (virtPaga && (S.cassaVirt || 0) < p.prezzo) q = { ...q, ok: false };
       if (q.ok && this.proprietario(p.carta) === venditore && !(S.rosse && S.rosse.premiate.includes(p.carta))) {
+        if (virtPaga) S.cassaVirt -= p.prezzo;
+        if (S.giocatori[venditore]?.virt) S.cassaVirt = (S.cassaVirt || 0) + p.prezzo;
         S.nere[p.carta] = compratore;
         S.conti[compratore].scambi -= p.prezzo;
         S.conti[venditore].scambi += p.prezzo;
@@ -627,6 +670,8 @@ export class Banditore {
     }
     if (cambia) this.salva();
     this.giocaBot();
+    if (S.fase === 'asta') giocaAsta(this);
+    giocaMercato(this);
   }
 
   // ---------------------------------------------------------------- giocatori finti (?bot=N, per prove e dimostrazioni)

@@ -95,7 +95,7 @@ export class Telefono {
   perse(uid) { return this.S.eliminate.filter((id) => this.S.nere[id] === uid); }
   saldo() {
     const c = this.S.conti[this.me];
-    return c ? c.premi + c.scambi - c.posta - c.aste : 0;
+    return c ? c.premi + (c.quota || 0) + c.scambi - c.posta - c.aste : 0;
   }
 
   // ------------------------------------------------------------- disegno
@@ -247,7 +247,7 @@ export class Telefono {
       <h2>${mie.length ? 'Hai vinto!' : 'Sarà per la prossima!'}</h2>
       ${mie.map((v) => `<div class="vincita"><img src="${img(v.carta, true)}" alt=""><b>${euro(v.v)}</b></div>`).join('')}
       <table><tr><td>Posta</td><td>${euro(c.posta)}</td></tr><tr><td>Aste</td><td>${euro(c.aste)}</td></tr>
-      <tr><td>Scambi</td><td>${(c.scambi > 0 ? '+' : '') + euro(c.scambi)}</td></tr><tr><td>Premi</td><td>${euro(c.premi)}</td></tr>
+      <tr><td>Scambi</td><td>${(c.scambi > 0 ? '+' : '') + euro(c.scambi)}</td></tr><tr><td>Premi</td><td>${euro(c.premi)}</td></tr>${c.quota ? `<tr><td>Dai virtuali</td><td>+${euro(c.quota)}</td></tr>` : ''}
       <tr class="tot"><td>Saldo</td><td>${(saldo > 0 ? '+' : '') + euro(saldo)}</td></tr></table>
       <p class="piccolo">${saldo < 0 ? `Metti ${euro(-saldo)} nel salvadanaio.` : saldo > 0 ? `Ritira ${euro(saldo)} dal salvadanaio!` : 'Pari e patta!'}</p>
     </div>`;
@@ -446,6 +446,9 @@ export class Telefono {
     else if (e.tipo === 'vittoria') {
       if (e.uid === this.me) this.vittoria(e);
       else toast(`${S.giocatori[e.uid]?.nome} vince ${euro(e.v)}!`);
+    } else if (e.tipo === 'ridistribuzione') {
+      const q = e.quote?.[this.me];
+      if (q) this.regaloVirtuali(q, e.tot);
     } else if (e.tipo === 'fine') { suona('campanelli'); }
   }
 
@@ -517,6 +520,26 @@ export class Telefono {
     toast(`Venduta a ${S.giocatori[e.a]?.nome || ''} per ${euro(e.prezzo)}`);
     c.animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1, offset: 0.3 }, { transform: `translateY(${-innerHeight}px) rotate(25deg) scale(.7)`, opacity: 1 }],
       { duration: 1400, easing: 'ease-in', fill: 'forwards' }).finished.then(() => c.remove());
+  }
+
+  // la parte che spetta a questo giocatore dei soldi dei compratori virtuali
+  regaloVirtuali(q, tot) {
+    suona('fanfara');
+    navigator.vibrate?.([100, 50, 300]);
+    document.querySelector('.vittoria')?.remove();
+    const S = this.S, c = S.conti[this.me] || {};
+    const RD = S.ridistribuzione;
+    const perche = RD?.criterio === 'pari'
+      ? 'Nessun giocatore vero ha vinto, così si dividono in parti uguali.'
+      : 'Vanno ai vincitori veri in proporzione ai premi: tu avevi vinto ' + euro(c.premi) + '.';
+    const v = el('div', 'vittoria');
+    v.innerHTML = `<div class="raggi"></div><h1>REGALO!</h1><div class="cifra">+${euro(q)}</div>
+      <p>I compratori virtuali lasciano ${euro(tot)} ai giocatori veri. ${perche}</p>
+      ${c.premi ? `<p>In tutto porti a casa <b>${euro(c.premi + q)}</b> di premi.</p>` : ''}
+      <button class="bottone grande">Evviva!</button>`;
+    document.body.appendChild(v);
+    coriandoli(4000, 140);
+    v.querySelector('button').onclick = () => v.remove();
   }
 
   vittoria(e) {

@@ -422,3 +422,16 @@ img { -webkit-user-drag: none; user-select: none; }
 .tv-inizio-destra { width: min(460px, 44vw); }
 @media (max-aspect-ratio: 1/1) { .tv-inizio { flex-direction: column !important; } .tv-inizio .locandina { height: 50vh; max-width: 90vw; } }
 .sala-cfg .riga b.fisso { min-width: 0; margin-left: auto; padding-right: 8px; }
+/* compratori virtuali */
+.vittoria p { max-width: 340px; padding: 0 18px; font-size: 18px; line-height: 1.35; }
+.sala-gioc .g small.virt { display: block; flex-basis: 100%; font-size: 13px; font-style: italic; opacity: .7; margin-left: 22px; }
+.sala-gioc .g:has(small.virt) { flex-wrap: wrap; }
+.chip .nome .etichetta { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: .65; margin-left: 6px; }
+.chip.virt { opacity: .92; }
+#risultati .nota.ridis { background: #fff6d8; border-radius: 10px; padding: 8px 14px; }
+.sala-gioc .g:has(small.virt) { border-radius: 22px; border-style: dashed; font-size: 22px; padding: 5px 12px 5px 16px; }
+.sala-gioc .elenco:has(.g:nth-child(7)) .g { font-size: 20px; padding-top: 4px; padding-bottom: 4px; }
+.sala-gioc .elenco:has(.g:nth-child(7)) .g small.virt { font-size: 11px; }
+.sala-gioc .elenco:has(.g:nth-child(12)) .g small.virt { display: none; }
+.chip.virt { border-style: dashed; }
+.chip .nome .pallino { flex-shrink: 0; }

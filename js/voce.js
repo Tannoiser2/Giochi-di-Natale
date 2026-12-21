@@ -77,7 +77,7 @@ function cifra(c) {
   if (F['soldi:e' + e]) parti.push({ f: F['soldi:e' + e] });
   else parti.push({ t: (e === 1 ? 'un' : numero(e)) + ' euro' });
   // un respiro in più prima di «e cinquanta», che altrimenti arriva troppo di corsa
-  if (ct) parti.push(F['soldi:d' + ct] ? { f: F['soldi:d' + ct], g: 0.07 } : { t: 'e ' + numero(ct) });
+  if (ct) parti.push(F['soldi:d' + ct] ? { f: F['soldi:d' + ct], g: 0.03 } : { t: 'e ' + numero(ct) });
   return parti;
 }
 function segnaposto(k, d) {
@@ -100,10 +100,10 @@ function segnaposto(k, d) {
 // Pausa prima di un pezzo, secondo la punteggiatura che lo separa dal precedente: dentro la frase i pezzi
 // si attaccano quasi senza respiro, dopo una virgola c'è un attimo, dopo ! ? . una pausa vera.
 function pausa(sep) {
-  if (/\.\.\.|…/.test(sep)) return 0.32;
-  if (/[.!?]/.test(sep)) return 0.26;
-  if (/[,:;]/.test(sep)) return 0.12;
-  return 0.02;
+  if (/\.\.\.|…/.test(sep)) return 0.2;
+  if (/[.!?]/.test(sep)) return 0.15;
+  if (/[,:;]/.test(sep)) return 0.05;
+  return -0.025; // dentro la frase i pezzi si accavallano appena, come nel parlato
 }
 // Trasforma un modello di frase in una sequenza di file (f) e testi da far dire all'iPad (t);
 // g = pausa in secondi prima del pezzo
@@ -117,7 +117,7 @@ export function scomponi(modello, d) {
     const m = pezzo.match(/^\{(\w+)\}$/);
     if (m) {
       const nuovi = segnaposto(m[1], d);
-      nuovi.forEach((x, n) => { x.g = n ? (x.g ?? 0.02) : pausa(sep); });
+      nuovi.forEach((x, n) => { x.g = n ? (x.g ?? -0.02) : pausa(sep); });
       parti.push(...nuovi);
       sep = '';
       continue;
@@ -147,11 +147,11 @@ function bordi(b) {
     fr.push(Math.sqrt(q / n));
   }
   const picco = Math.max(...fr, 1e-6);
-  const su = picco * 0.06, giu = picco * 0.025;   // l'attacco deciso, la coda più morbida (le s finali)
+  const su = picco * 0.06, giu = picco * 0.045;   // l'attacco deciso, la coda più morbida (le s finali)
   let a = fr.findIndex((v) => v > su), z = fr.length - 1;
   while (z > 0 && fr[z] < giu) z--;
   if (a < 0) a = 0;
-  const r = { da: Math.max(0, a * 0.01 - 0.025), a: Math.min(b.duration, (z + 1) * 0.01 + 0.04) };
+  const r = { da: Math.max(0, a * 0.01 - 0.012), a: Math.min(b.duration, (z + 1) * 0.01 + 0.015) };
   bordiCache.set(b, r);
   return r;
 }
@@ -168,15 +168,16 @@ registraFermo(zittisciRegistrata);
 // ognuna parte dalla sua prima sillaba e la successiva entra appena finisce l'ultima, più la pausa.
 function suonaFila(fila, stato) {
   const ctx = contesto();
-  let t = ctx.currentTime + 0.03;
+  let t = ctx.currentTime + 0.03, primo = true;
   for (const { b, g } of fila) {
     const { da, a } = bordi(b);
-    t += g;
+    if (!primo) t += g;
+    primo = false;
     const s = ctx.createBufferSource(), v = ctx.createGain();
     s.buffer = b;
     v.gain.setValueAtTime(0, t);
     v.gain.linearRampToValueAtTime(1, t + 0.012);
-    v.gain.setValueAtTime(1, t + (a - da) - 0.03);
+    v.gain.setValueAtTime(1, t + (a - da) - 0.02);
     v.gain.linearRampToValueAtTime(0, t + (a - da));
     s.connect(v).connect(ctx.destination);
     s.start(t, da, a - da + 0.01);

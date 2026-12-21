@@ -127,6 +127,18 @@ export const FRASI = {
     ['{carta}! Vince {nome}: {cifra}! Che fortuna!', 'festeggia'],
     ['Evviva {nome}! {carta} vale {cifra}!', 'festeggia'],
   ],
+  vinceVirtuale: [
+    ['Ma {nome} è un compratore virtuale: il suo premio andrà ai vincitori in carne e ossa!', 'occhiolino'],
+    ['{nome} non ha tasche vere: quel premio finisce ai vincitori veri, alla fine!', 'ride'],
+  ],
+  ridistribuzione: [
+    ['E ora la sorpresa: {cifra} dei compratori virtuali vanno ai vincitori in carne e ossa!', 'festeggia'],
+    ['Ultimo regalo della fiera: i compratori virtuali lasciano {cifra} ai vincitori veri!', 'festeggia'],
+  ],
+  arrivoVirtuale: [
+    ['Arriva {nome}, un compratore virtuale! Occhio, che ha il suo carattere!', 'occhiolino'],
+    ['Si accomoda anche {nome}, compratore virtuale del banco!', 'saluta'],
+  ],
   vinceNessuno: [
     ['{carta}! Non ce l\'ha nessuno! Il premio passa alla prossima carta!', 'sorpreso'],
   ],

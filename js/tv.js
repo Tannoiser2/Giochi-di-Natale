@@ -4,6 +4,7 @@ import { el, esc, carta, cartaGirevole, sacco, coriandoli, qrSvg, vola, toast } 
 import { suona, setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso, parla, zitto } from './suoni.js';
 import { diciRegistrata, setRegistrata } from './voce.js';
 import { FRASI } from './frasi.js';
+import { PERSONAGGIO, MAX_VIRTUALI } from './virtuali.js';
 
 // pose che hanno anche un'animazione (video di Kling scontornato, in avatar/anim/)
 const ANIMATE = ['martello', 'parla', 'occhiolino', 'saluta', 'festeggia', 'conta1', 'sussurra', 'triste', 'sorpreso', 'soldi',
@@ -164,7 +165,7 @@ export class VistaTV {
       </div>
       <div class="sala-gioc">
         <h2>Al banco (${gs.length})</h2>
-        <div class="elenco">${gs.map(([u, g]) => `<div class="g" style="--c:${g.colore}"><span class="pallino"></span>${esc(g.nome)}<button class="togli" data-u="${u}">togli</button></div>`).join('') || '<p class="vuoto">Aspetto i primi clienti...</p>'}</div>
+        <div class="elenco">${gs.map(([u, g]) => `<div class="g" style="--c:${g.colore}"><span class="pallino"></span>${esc(g.nome)}${g.virt ? `<small class="virt">virtuale: ${esc(PERSONAGGIO[g.pers]?.motto || '')}</small>` : `<button class="togli" data-u="${u}">togli</button>`}</div>`).join('') || '<p class="vuoto">Aspetto i primi clienti...</p>'}</div>
       </div>
       <div class="sala-cfg">
         <h2>Regole della casa</h2>
@@ -174,6 +175,7 @@ export class VistaTV {
         ${this.riga('Carte in regalo', String(c.regalo), 'regalo', 1, 0, 3)}
         ${this.riga('Carte vincenti', c.vincenti ? String(c.vincenti) : 'automatico', 'vincenti', 1, 0, 6)}
         ${this.riga('Carte in gioco', (c.nCarte || 40) >= 40 ? 'tutte (40)' : String(c.nCarte), 'nCarte', 2, 6, 40)}
+        ${this.riga('Compratori virtuali', c.virtuali ? String(c.virtuali) : 'nessuno', 'virtuali', 1, 0, MAX_VIRTUALI)}
         ${this.riga('Ritmo', ['', 'calmo', 'normale', 'svelto'][c.velocita === 0.75 ? 1 : c.velocita === 1.35 ? 3 : 2], 'velocita', 0, 0, 0)}
         <div class="riga"><span>Banditore</span><button data-k="voceReg" data-d="-1">meno</button><b>${c.voceReg === false ? 'iPad' : 'registrata'}</b><button data-k="voceReg" data-d="1">più</button></div>
         <div class="riga voce-riga"><span>${c.voceReg === false ? 'Voce' : 'Voce iPad'}</span>${voci.length
@@ -203,6 +205,10 @@ export class VistaTV {
           this.b.cfg('voceReg', c.voceReg === false);
           setRegistrata(this.b.S.cfg.voceReg !== false);
           this.provaVoce();
+        } else if (key === 'virtuali') {
+          const n = passo(c.virtuali || 0, d, 0, MAX_VIRTUALI);
+          this.b.cfg('virtuali', n);
+          this.b.impostaVirtuali(n);
         } else if (key === 'nCarte') {
           this.b.cfg('nCarte', passo(c.nCarte || 40, d, 6, 40));
         } else this.b.cfg(key, passo(c[key], d, Number(b.dataset.min), Number(b.dataset.max)));
@@ -469,7 +475,7 @@ export class VistaTV {
       v.sort((x, y) => (S.coperte?.[x] ? 1 : 0) - (S.coperte?.[y] ? 1 : 0));
       const vis = v.slice(0, 14);
       const m = vis.length > 1 ? Math.min(4, (larg - (v.length > 14 ? 40 : 0) - cw) / (vis.length - 1) - cw) : 0;
-      return `<div class="chip" data-uid="${u}" style="--c:${g.colore};--m:${m}px">
+      return `<div class="chip ${g.virt ? 'virt' : ''}" data-uid="${u}" style="--c:${g.colore};--m:${m}px">
         <div class="nome"><span class="pallino"></span>${esc(g.nome)}${v.length ? `<span class="quante">${v.length}</span>` : ''}</div>
         <div class="manina">${vis.map((id) => `<img src="${img(S.coperte?.[id] ? 'dorso_nero' : id, true)}" data-id="${id}" alt="">`).join('')}${v.length > 14 ? `<em>+${v.length - 14}</em>` : ''}${v.length ? '' : '<em class="nulla">nessuna carta</em>'}</div>
       </div>`;
@@ -500,20 +506,42 @@ export class VistaTV {
     const box = this.$('risultati');
     box.classList.toggle('vis', S.fase === 'fine');
     if (S.fase !== 'fine') { this.chiavi.ris = ''; return; }
-    const k = JSON.stringify([S.conti, S.vincite]);
+    const k = JSON.stringify([S.conti, S.vincite, S.ridistribuzione]);
     if (this.chiavi.ris === k) return;
     this.chiavi.ris = k;
-    const gs = Object.entries(S.giocatori).map(([u, g]) => {
+    const RD = S.ridistribuzione;
+    const gs = Object.entries(S.giocatori).filter(([, g]) => !g.virt).map(([u, g]) => {
       const c = S.conti[u];
-      return { u, g, c, saldo: c.premi + c.scambi - c.posta - c.aste };
-    }).sort((a, b) => b.c.premi - a.c.premi || b.saldo - a.saldo);
+      return { u, g, c, saldo: c.premi + (c.quota || 0) + c.scambi - c.posta - c.aste };
+    }).sort((a, b) => b.c.premi + (b.c.quota || 0) - a.c.premi - (a.c.quota || 0) || b.saldo - a.saldo);
+    const vs = Object.entries(S.giocatori).filter(([, g]) => g.virt);
+    const nv = (u) => esc(S.giocatori[u]?.nome || '');
+    // come sono stati divisi i soldi dei compratori virtuali
+    let spiega = '';
+    if (RD) {
+      const fonti = [
+        ...Object.entries(RD.vincite.reduce((m, x) => { m[x.uid] = m[x.uid] || [0, 0]; m[x.uid][0] += x.v; m[x.uid][1]++; return m; }, {}))
+          .map(([u, [v, n]]) => `${nv(u)} ha vinto ${euro(v)}${n > 1 ? ` (${n} premi)` : ''}`),
+        RD.cassa ? `i virtuali hanno incassato ${euro(RD.cassa)} vendendo carte` : '',
+      ].filter(Boolean).join(', ');
+      spiega = `<p class="nota ridis"><b>Dai compratori virtuali: ${euro(RD.tot)}.</b> ${fonti}: soldi che vanno ai giocatori veri,
+        ${RD.criterio === 'premi' ? 'divisi in proporzione ai premi vinti' : 'in parti uguali, perché nessun giocatore vero ha vinto'}
+        (${Object.entries(RD.quote).map(([u, q]) => `${nv(u)} ${euro(q)}`).join(', ')}).</p>`;
+    } else if (vs.length) spiega = '<p class="nota ridis">I compratori virtuali non hanno vinto niente: i premi sono tutti dei giocatori veri.</p>';
+    const attivi = vs.filter(([u]) => S.conti[u].aste);
+    const virt = vs.length ? `<p class="nota">Compratori virtuali (offerte di cartone, fuori dal salvadanaio): ${attivi.length
+      ? attivi.map(([u, g]) => `${esc(g.nome)} ha speso ${euro(S.conti[u].aste)} all'asta`).join('; ') + (attivi.length < vs.length ? '; gli altri non hanno comprato niente' : '')
+      : 'nessuno ha comprato niente'}.</p>` : '';
     box.innerHTML = `<h2>Com'è andata la fiera</h2>
-      <table><thead><tr><th>Giocatore</th><th>Posta</th><th>Aste</th><th>Scambi</th><th>Premi</th><th>Saldo</th></tr></thead>
-      <tbody>${gs.map(({ g, c, saldo }) => `<tr class="${c.premi ? 'vince' : ''}" style="--c:${g.colore}">
+      <table><thead><tr><th>Giocatore</th><th>Posta</th><th>Aste</th><th>Scambi</th><th>Premi</th>${RD ? '<th>Dai virtuali</th>' : ''}<th>Saldo</th></tr></thead>
+      <tbody>${gs.map(({ g, c, saldo }) => `<tr class="${c.premi || c.quota ? 'vince' : ''}" style="--c:${g.colore}">
         <td><span class="pallino"></span>${esc(g.nome)}</td><td>${euro(c.posta)}</td><td>${euro(c.aste)}</td>
         <td>${c.scambi ? (c.scambi > 0 ? '+' : '') + euro(c.scambi) : '-'}</td><td>${c.premi ? euro(c.premi) : '-'}</td>
+        ${RD ? `<td>${c.quota ? '+' + euro(c.quota) : '-'}</td>` : ''}
         <td class="${saldo >= 0 ? 'pos' : 'neg'}">${(saldo > 0 ? '+' : '') + euro(saldo)}</td></tr>`).join('')}</tbody></table>
+      ${spiega}
       <p class="nota">Saldo: quanto ciascuno ci guadagna (+) o ci rimette (-) in tutta la fiera.${S.rosse?.riporto ? ` Restano nel salvadanaio ${euro(S.rosse.riporto)} per la prossima partita.` : ''}</p>
+      ${virt}
       <button class="apri" id="ancora">Un'altra partita!</button>`;
     box.querySelector('#ancora').onclick = () => this.b.nuovaPartita();
   }
