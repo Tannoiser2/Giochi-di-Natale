@@ -7,10 +7,14 @@ import { FRASI } from './frasi.js';
 import { PERSONAGGIO, MAX_VIRTUALI } from './virtuali.js';
 
 // pose che hanno anche un'animazione (video di Kling scontornato, in avatar/anim/)
-const ANIMATE = ['martello', 'parla', 'occhiolino', 'saluta', 'festeggia', 'conta1', 'sussurra', 'triste', 'sorpreso', 'soldi',
-  'carta', 'mercato', 'busta', 'pensa', 'indica', 'ride'];
-// le pose senza animazione usano quella di una posa simile
-const ANIM_SIMILE = { conta2: 'conta1', conta3: 'conta1', attesa: null, triste_b: 'triste', carta_b: 'carta', indica_b: 'indica' };
+// in ordine di caricamento: prima le pose che si vedono più spesso
+const ANIMATE = ['parla', 'attesa', 'indica', 'saluta', 'carta', 'busta', 'conta1', 'martello', 'sorpreso', 'ride', 'festeggia',
+  'triste', 'pensa', 'occhiolino', 'sussurra', 'soldi', 'mercato', 'tensione', 'rullo', 'campanella', 'megafono', 'wow', 'applaude',
+  'abbraccio', 'occhiolino_b', 'disperato', 'lacrima', 'lente', 'orecchio', 'affare', 'trofeo', 'brindisi', 'soldi_pioggia',
+  'busta_premio', 'pergamena', 'sacco_aperto', 'inchino', 'stretta', 'orologio', 'sbadiglio', 'pausa'];
+// le varianti quasi uguali usano l'animazione della posa gemella
+const ANIM_SIMILE = { conta2: 'conta1', conta3: 'conta1', triste_b: 'triste', carta_b: 'carta', indica_b: 'indica',
+  parla_b: 'parla', parla_c: 'parla', attesa_b: 'attesa', attesa_occhi: 'attesa', pensieroso: 'pensa' };
 
 export class VistaTV {
   constructor(radice) {

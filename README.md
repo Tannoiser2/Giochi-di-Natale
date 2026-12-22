@@ -61,9 +61,11 @@ in corso), **Voce** sì/no, **Schermo intero**. Se la TV si ricarica, *Riprendi 
 - **56 pose** (prima e seconda serie fatte con ChatGPT) in `avatar/<posa>.webp`, scelte a seconda del momento:
   pacchetto per i regali, campanella e orologio per il mercato, lente per gli indizi, "V" della doppietta,
   carretto pieno di carte per il poker, lacrima per la sfortuna, rullo di tamburi prima del primo premio, inchino finale...
-- **16 animazioni** fatte con Kling (`avatar/anim/<posa>.webp`): video su sfondo verde scontornati e trasformati in
+- **41 animazioni** fatte con Kling (le varianti quasi uguali, come parla_b o attesa_occhi, usano quella della posa
+  gemella; restano ferme base, carretto, doppietta, tripletta, regalo e duello) (`avatar/anim/<posa>.webp`): video su sfondo verde scontornati e trasformati in
   WebP animati trasparenti che vanno avanti e indietro senza scatti. Si scaricano in sottofondo dopo l'avvio; finché
-  un'animazione non è pronta si vede la posa ferma. Le immagini di partenza su sfondo verde sono in `kling/`.
+  un'animazione non è pronta si vede la posa ferma. Le immagini di partenza su sfondo verde sono in `kling/`
+  (`tools/verde_kling.py <posa>`); un video di Kling si scontorna con `tools/scontorna_kling.py video.mp4 avatar/anim/<posa>.webp`.
 - Quando non parla, il banditore aspetta a braccia conserte, sbatte le ciglia e inclina la testa; in pausa beve la
   cioccolata.
 - La locandina (`img/locandina.webp`) è la schermata d'avvio sulla TV e sui telefoni e la copertina della ludoteca.
