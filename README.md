@@ -29,3 +29,5 @@ Il workflow `Pubblica` parte a mano (Actions, Pubblica, Run workflow) oppure con
 **Schermo intero.** La pagina principale non si lascia mai: i giochi si aprono in un riquadro sopra di lei (`dentro()` in `js/casa.js`), perché cambiando pagina il browser uscirebbe dallo schermo intero. «Cambia gioco» chiude il riquadro (`tornaACasa()` in `js/avvio.js`); il tavolo resta aperto.
 
 **Conti della serata.** `js/serata.js` tiene un conto unico sul dispositivo della TV (`gdn_serata`, vale 18 ore): i giochi di carte ci scrivono il saldo del tavolo quando il piatto è vuoto, il Mercante il risultato di ogni fiera chiusa, Febbre da Cavallo il saldo a corsa finita (lo si legge da `FR.stato` quando il sito è aperto nel riquadro). Le persone si riconoscono dal telefono (stesso uid) o dal nome. Con giocatori finti non si scrive niente.
+
+**TV col puntatore.** Se il browser della TV non passa le frecce ma muove un puntatore, `js/telecomando.js` lo «calamita»: cornice sul comando più vicino, OK preme quello. Al computer si prova con `?calamita`.

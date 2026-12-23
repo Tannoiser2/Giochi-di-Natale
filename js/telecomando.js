@@ -5,11 +5,16 @@ const CODICI = { 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDow
 const LATI = '.cop:not(.centro), .copertina:not(.centro), .freccia, [data-p]'; // nel carosello conta solo la copertina al centro
 const PRIMI = ['.centro', '#via', '#menu', '#riprendi', '#nuova', '#ancora', '#altro', '#apri', '.cmd.oro', '#chiudi'];
 const INDIETRO = ['#chiudi', '#menu'];
+// Molti browser delle TV non passano le frecce alla pagina: ci muovono un puntatore. Lì il puntatore è calamitato:
+// la cornice va sul comando più vicino e OK preme quello, anche senza esserci sopra. (?calamita per provarlo al computer)
+const UA = navigator.userAgent, TV = /tizen|smart-?tv|smarttv|web0s|webos|netcast|hbbtv|vidaa|viera|bravia|aquos|philipstv|googletv|google tv|android tv|crkey|\baft|silk|roku|\btv\b/i.test(UA)
+  || (/android/i.test(UA) && !navigator.maxTouchPoints) || new URLSearchParams(location.search).has('calamita');
+let calamita = false, frecciaAlle = 0, punto = null;
 let ora = null, firma = '', luogo = null, acceso = false;
 
 const segno = (e) => (e.id ? '#' + e.id : e.tagName + e.className.replace(/\btele\b/, '').trim() + JSON.stringify(e.dataset) + (Object.keys(e.dataset).length ? '' : e.textContent.trim()));
 function libero(e) { // si vede davvero e non è coperto da un riquadro aperto sopra
-  if (!e?.isConnected || e.disabled || e.matches(LATI)) return false;
+  if (!e?.isConnected || e.disabled || (!calamita && e.matches(LATI))) return false;
   const r = e.getBoundingClientRect();
   if (r.width < 4 || r.height < 4 || getComputedStyle(e).visibility === 'hidden') return false;
   const x = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -51,10 +56,31 @@ function vicino([dx, dy]) {
   }
   return b;
 }
+function attira() {
+  if (!punto) return;
+  let b = null, min = Math.max(innerWidth, innerHeight) * 0.2;
+  for (const e of tutti()) {
+    const r = e.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - punto.x, 0, punto.x - r.right), Math.max(r.top - punto.y, 0, punto.y - r.bottom));
+    if (d < min) { min = d; b = e; }
+  }
+  metti(b);
+}
+// OK in una TV col puntatore: se sotto non c'è un comando, si preme quello con la cornice
+function premi(e) {
+  if (!calamita || !e.isTrusted) return;
+  punto = { x: e.clientX, y: e.clientY }; attira();
+  if (!ora || ora.contains(e.target)) { setTimeout(attira, 80); return; }
+  e.preventDefault(); e.stopPropagation();
+  aziona(ora); setTimeout(attira, 80);
+}
+function aziona(q) {
+  if (q.tagName === 'INPUT') q.focus(); else if (q.tagName === 'SELECT') { q.selectedIndex = (q.selectedIndex + 1) % q.options.length; q.dispatchEvent(new Event('change', { bubbles: true })); } else q.click();
+}
 function tasto(e) {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const k = CODICI[e.keyCode] || (['GoBack', 'BrowserBack', 'XF86Back'].includes(e.key) ? 'Escape' : e.key), dir = FRECCE[k], T = document.activeElement, scrive = T?.tagName === 'INPUT';
   if (!dir && k !== 'Enter' && k !== 'Escape') return;
+  if (dir) { frecciaAlle = Date.now(); if (calamita) { calamita = false; punto = null; } }
   if (scrive) { // mentre si scrive restano le frecce di lato e Invio; su, giù e Indietro escono dalla casella
     if (k === 'Enter' || (dir && dir[0])) return;
     T.blur(); acceso = true; metti(T);
@@ -76,7 +102,7 @@ function tasto(e) {
   if (k === 'Enter') {
     if (e.repeat) return;
     const chiudi = () => [...document.querySelectorAll('#chiudi')].find(libero), prima = chiudi();
-    if (q.tagName === 'INPUT') q.focus(); else if (q.tagName === 'SELECT') { q.selectedIndex = (q.selectedIndex + 1) % q.options.length; q.dispatchEvent(new Event('change', { bubbles: true })); } else q.click();
+    aziona(q);
     setTimeout(() => { const c = chiudi(); if (c && !prima) metti(c); else ritrova(); }, 60); // aperto un riquadro: la cornice va su Chiudi
     return;
   }
@@ -90,7 +116,14 @@ export function telecomando(colore = '#fff', lampo = '#ffd84d') {
   document.head.appendChild(s);
   addEventListener('keydown', tasto, true);
   const spegni = () => { if (acceso) { acceso = false; metti(null); firma = ''; } };
-  addEventListener('pointerdown', spegni, true);
-  addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) spegni(); }, true);
-  setInterval(() => { if (acceso) ritrova(); }, 180);
+  addEventListener('pointerdown', (e) => { if (!(TV && e.pointerType === 'mouse')) { calamita = false; spegni(); } }, true);
+  addEventListener('pointermove', (e) => {
+    if (!e.movementX && !e.movementY && punto) return;
+    if (Date.now() - frecciaAlle < 700) return; // la TV manda la freccia e muove anche il puntatore: vale la freccia
+    if (!(TV && e.pointerType === 'mouse')) { calamita = false; spegni(); return; }
+    calamita = acceso = true;
+    punto = { x: e.clientX, y: e.clientY }; attira();
+  }, true);
+  addEventListener('click', premi, true);
+  setInterval(() => { if (calamita) attira(); else if (acceso) ritrova(); }, 180);
 }
