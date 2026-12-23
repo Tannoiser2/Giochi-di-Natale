@@ -15,7 +15,7 @@ export const RADICE = 'mercante/rooms';
 class ReteFirebase {
   constructor() { this.tipo = 'firebase'; }
   async init() {
-    const fb = await import('./vendor/firebase.js');
+    const fb = await import('../../js/vendor/firebase.js');
     this.fb = fb;
     const app = fb.initializeApp(FIREBASE);
     this.auth = fb.getAuth(app);

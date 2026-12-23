@@ -38,7 +38,7 @@ export class VistaTV {
       const i = new Image();
       i.onload = () => { this.animPronte[p] = true; setTimeout(prossima, 50); };
       i.onerror = () => setTimeout(prossima, 50);
-      i.src = `avatar/anim/${p}.webp`;
+      i.src = `../avatar/anim/${p}.webp`;
     };
     setTimeout(prossima, 1500);
   }
@@ -55,7 +55,7 @@ export class VistaTV {
         <div class="codice-mini" id="codiceMini"></div>
         <div class="banditore" id="banditore">
           <div class="fumetto" id="fumetto"><span></span></div>
-          <div class="avatar-box"><div class="figura" id="figura"><img id="avatar" src="avatar/saluta.webp" onerror="this.onerror=null;this.src='avatar/base.webp'" alt="Il banditore"><img id="avatarAnim" class="anim" alt=""></div></div>
+          <div class="avatar-box"><div class="figura" id="figura"><img id="avatar" src="../avatar/saluta.webp" onerror="this.onerror=null;this.src='../avatar/base.webp'" alt="Il banditore"><img id="avatarAnim" class="anim" alt=""></div></div>
           <div class="bancone"><div class="targa">BANDITORE</div><div class="martelletto" id="martelletto"><i></i><b></b></div></div>
         </div>
         <main class="palco" id="palco"></main>
@@ -260,10 +260,10 @@ export class VistaTV {
     clearInterval(this._ciglia);
     const box = this.$('figura').parentElement, a = this.$('avatar'), an = this.$('avatarAnim');
     const animNome = ANIMATE.includes(nome) ? nome : ANIM_SIMILE[nome];
-    a.onerror = () => { a.onerror = null; a.src = 'avatar/base.webp'; };
-    a.src = `avatar/${nome}.webp`;
+    a.onerror = () => { a.onerror = null; a.src = '../avatar/base.webp'; };
+    a.src = `../avatar/${nome}.webp`;
     if (animNome && this.animPronte[animNome]) {
-      if (an.dataset.n !== animNome) { an.src = `avatar/anim/${animNome}.webp`; an.dataset.n = animNome; }
+      if (an.dataset.n !== animNome) { an.src = `../avatar/anim/${animNome}.webp`; an.dataset.n = animNome; }
       box.classList.add('animato');
     } else {
       box.classList.remove('animato');
@@ -283,9 +283,9 @@ export class VistaTV {
     this._ciglia = setInterval(() => {
       t++;
       const a = this.$('avatar');
-      if (t % 7 === 3) { a.src = 'avatar/attesa_occhi.webp'; setTimeout(() => { if (a.src.includes('attesa_occhi')) a.src = 'avatar/attesa.webp'; }, 160); }
-      else if (t % 11 === 6) a.src = 'avatar/attesa_b.webp';
-      else if (t % 11 === 9) a.src = 'avatar/attesa.webp';
+      if (t % 7 === 3) { a.src = '../avatar/attesa_occhi.webp'; setTimeout(() => { if (a.src.includes('attesa_occhi')) a.src = '../avatar/attesa.webp'; }, 160); }
+      else if (t % 11 === 6) a.src = '../avatar/attesa_b.webp';
+      else if (t % 11 === 9) a.src = '../avatar/attesa.webp';
     }, 700);
   }
 

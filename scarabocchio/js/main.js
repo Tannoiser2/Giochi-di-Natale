@@ -5,13 +5,13 @@ import { sbloccaAudio, sbloccaVoce } from './suoni.js';
 
 const q = new URLSearchParams(location.search), r = document.getElementById('app');
 const testa = '<h1 class="titolo">Scarabocchio</h1><p class="sotto">il telefono senza fili disegnato</p>';
-const altri = (tv = '') => `<p class="torna">Altri giochi: <a href="../${tv}">Mercante in Fiera</a> <a href="../carte-natale/${tv}">Carte di Natale</a></p>`;
+const altri = () => '<p class="torna"><a href="../">Tutti i giochi di Natale</a></p>';
 async function tv() {
   const [{ Vista }, { Partita, MEMORIA }] = await Promise.all([import('./tv.js'), import('./partita.js')]);
   const rete = creaRete(); await rete.init();
   let m = null;
   try { m = JSON.parse(localStorage.getItem(MEMORIA)); if (!m || Date.now() - m.t > 6 * 3600e3 || !Object.keys(m.S.giocatori).length || (await rete.get(`mercante/rooms/${m.S.codice}/host`)) !== rete.uid) m = null; } catch (e) { m = null; }
-  r.innerHTML = `<div class="tel">${testa}<div class="foglietto"><h2>Lo schermo della TV</h2><p>Collega questo schermo alla TV e alza il volume.</p><button class="tasto" id="nuova">Apri una partita</button>${m ? `<button class="tasto chiaro" id="riprendi">Riprendi la partita ${esc(m.S.codice)}</button>` : ''}</div>${altri('?tv')}</div>`;
+  r.innerHTML = `<div class="tel">${testa}<div class="foglietto"><h2>Lo schermo della TV</h2><p>Collega questo schermo alla TV e alza il volume.</p><button class="tasto" id="nuova">Apri una partita</button>${m ? `<button class="tasto chiaro" id="riprendi">Riprendi la partita ${esc(m.S.codice)}</button>` : ''}</div>${altri()}</div>`;
   const via = (rip) => async () => {
     sbloccaAudio(); sbloccaVoce(); schermoAcceso();
     const d = document.documentElement;

@@ -1,9 +1,9 @@
 {
-  "titolo": "Mercante in Fiera",
-  "sottotitolo": "la grande fiera di Natale",
-  "descrizione": "Il classico gioco d'asta delle feste con le carte illustrate d'epoca. L'iPad collegato alla TV fa da banditore (con la voce e le battute di Stefano), gli ospiti entrano inquadrando un QR code e fanno le offerte in euro dal telefono: le carte comprate volano dalla TV allo smartphone. Poi si scoprono le carte del mazzo rosso, si tratta tra giocatori e alla fine si svelano i premi.",
+  "titolo": "Giochi di Natale",
+  "sottotitolo": "nove giochi per le feste, su TV e telefoni",
+  "descrizione": "Nove giochi da fare in famiglia con la TV e i telefoni: Mercante in Fiera, Scarabocchio, Salta cavallo, Minimo e massimo, Sette e mezzo, Bestia, Trentuno, Las Vegas e Perlina. L'iPad collegato alla TV fa da tavolo, con Stefano come mazziere e banditore; gli ospiti entrano inquadrando un QR code e giocano dal telefono, ognuno con la sua faccia o un selfie.",
   "online": true,
   "sezione": "conversione",
   "ordine": 197,
-  "generi": ["Aste", "Famiglia", "Party"]
+  "generi": ["Famiglia", "Party", "Aste"]
 }

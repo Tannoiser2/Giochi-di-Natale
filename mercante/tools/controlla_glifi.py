@@ -6,7 +6,7 @@ import glob, os, sys
 from fontTools.ttLib import TTFont
 
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT = {f: set(TTFont(os.path.join(RADICE, 'font', f)).getBestCmap()) for f in ('Rye.woff2', 'Nunito.woff2', 'JosefinSans.woff2')}
+FONT = {f: set(TTFont(os.path.join(RADICE, '..', 'font', f)).getBestCmap()) for f in ('Rye.woff2', 'Nunito.woff2', 'JosefinSans.woff2')}
 file = [f for f in glob.glob(os.path.join(RADICE, 'js', '*.js'))] + [os.path.join(RADICE, 'index.html')]
 caratteri = {}
 for f in file:

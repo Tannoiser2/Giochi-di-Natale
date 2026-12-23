@@ -23,4 +23,4 @@ Dalla radice del repo `python3 -m http.server 8765`, poi `carte-natale/?tv&rete=
 ## Rete e materiali
 Firebase condiviso della ludoteca, radice `mercante/rooms` (le regole già pubblicate bastano). Carte da poker: @letele/playing-cards, CC0. Carte napoletane ritagliate dalla scansione `Carte_napoletane_al_completo.jpg` (`tools/taglia_napoletane.py`). Avatar, font e librerie sono quelli del Mercante in Fiera, nella cartella superiore.
 
-Si gioca qui: **https://tannoiser2.github.io/Mercante-in-fiera/carte-natale/**
+Si gioca qui: **https://tannoiser2.github.io/Giochi-di-Natale/carte-natale/**

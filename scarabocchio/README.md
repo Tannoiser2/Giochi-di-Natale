@@ -8,5 +8,5 @@ Gioco da festa per TV e telefoni, da 3 persone in su (ideale 8-14). La TV (o l'i
 - Le frasi sono in `js/dati.js`, una per riga.
 - Rete: Firebase, stessa radice e stesse regole di Mercante in Fiera (`mercante/rooms`).
 - Prove senza telefoni: `?tv&bot=8`. Prova automatica: `tests/prova.mjs`. Glifi: `tools/controlla_glifi.py`.
-- Modulo separato del repo Mercante-in-fiera, online su https://tannoiser2.github.io/Mercante-in-fiera/scarabocchio/
+- Modulo separato del repo Giochi-di-Natale, online su https://tannoiser2.github.io/Giochi-di-Natale/scarabocchio/
 - Si pubblica con un commit che contiene `[pubblica]`.

@@ -192,3 +192,4 @@ button { font-family: inherit; cursor: pointer; color: inherit; } img { -webkit-
 .cop-tel { flex-wrap: wrap; } .cop-tel img { flex: 0 0 22%; width: 22%; }
 .giostra, .palco { height: 556px; } .palco .copertina { width: 384px; } .palco .copertina img { height: 537px; object-fit: cover; object-position: 50% 0; } .g-sotto { margin: 10px 0 14px; }
 .palco { -webkit-mask-image: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); mask-image: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); }
+.inizio-tv .cop-inizio { width: auto; height: min(74vh, 60vw); border-radius: 22px; box-shadow: 0 14px 34px #000a; }

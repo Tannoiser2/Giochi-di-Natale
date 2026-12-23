@@ -12,7 +12,7 @@ const SIMILE = { parla_c: 'parla', indica_b: 'indica', triste_b: 'triste', pensi
 
 // giochi di Natale che hanno una pagina e un codice propri
 const VICINI = [
-  { nome: 'Mercante in Fiera', copertina: '../img/locandina.webp', breve: 'L\'asta delle carte, con il banditore. Si entra con un codice nuovo.', vai: '../?tv' },
+  { nome: 'Mercante in Fiera', copertina: '../mercante/img/locandina.webp', breve: 'L\'asta delle carte, con il banditore. Si entra con un codice nuovo.', vai: '../mercante/?tv' },
   { nome: 'Scarabocchio', copertina: '../scarabocchio/img/copertina.webp', breve: 'Il telefono senza fili disegnato. Si entra con un codice nuovo.', vai: '../scarabocchio/?tv' },
 ];
 export class VistaTV {

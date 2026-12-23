@@ -46,7 +46,7 @@ async function tv() {
     <p>Collega questo schermo alla TV, alza il volume e apri il banco.</p>
     <button class="bottone grande" id="nuova">Apri una nuova fiera</button>
     ${riprendibile ? `<button class="bottone" id="riprendi">Riprendi la fiera ${esc(salvata)}</button>` : ''}
-    </div>${altriGiochi('?tv')}</div></div>`;
+    </div>${altriGiochi()}</div></div>`;
   await new Promise((ok) => {
     const via = (riprendi) => async () => {
       sbloccaAudio(); sbloccaVoce(); schermoAcceso();
@@ -73,22 +73,18 @@ async function tv() {
   });
 }
 
-// i giochi della stessa famiglia, ognuno nella sua cartella (ALTRI: cartella, nome, descrizione, figura)
-const ALTRI = [
-  ['carte-natale', 'Carte di Natale', 'Salta cavallo, Sette e mezzo, Bestia, Trentuno...', 'avatar/carta.webp'],
-  ['scarabocchio', 'Scarabocchio', 'il telefono senza fili disegnato', 'scarabocchio/avatar/festeggia.webp'],
-];
-const altriGiochi = (tv = '') => `<div class="box altri"><h2>Altri giochi di Natale</h2>${ALTRI.map(([c, n, d, f]) => `<a class="altro" href="${c}/${tv}"><img src="${f}" alt=""><span><b>${n}</b>${d}</span></a>`).join('')}</div>`;
+// gli altri giochi stanno nella pagina principale, una cartella più su
+const altriGiochi = () => '<p class="torna-giochi"><a class="bottone" href="../">Tutti i giochi di Natale</a></p>';
 
 async function telefono(codice) {
   document.body.classList.add('modo-tel');
   const { Telefono } = await import('./giocatore.js');
   const rete = creaRete();
   await rete.init();
-  // il codice è di un altro gioco: si va da quella parte
+  // il codice è di un altro gioco: ci pensa la pagina principale
   try {
-    const g = JSON.parse(await rete.get(`mercante/rooms/${codice.toUpperCase()}/stato`) || '{}').gioco;
-    if (ALTRI.some(([c]) => c === g)) { location.replace(`${g}/${location.search}`); return; }
+    const x = JSON.parse(await rete.get(`mercante/rooms/${codice.toUpperCase()}/stato`) || '{}');
+    if (x.app === 'carte' || x.gioco) { location.replace(`../${location.search}`); return; }
   } catch (e) { /* ok */ }
   const t = new Telefono(rete, radice, codice.toUpperCase());
   window.telefono = t;

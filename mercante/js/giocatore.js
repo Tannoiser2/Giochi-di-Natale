@@ -59,7 +59,7 @@ export class Telefono {
     localStorage.setItem('mif_ultima', this.codice);
     this.r.innerHTML = `<div class="tel">
       <header class="testa"><div class="io"><span class="pallino"></span><b id="ioNome"></b></div><div class="saldo" id="saldo"></div></header>
-      <div class="detto" id="detto"><img src="avatar/parla.webp" alt=""><span></span></div>
+      <div class="detto" id="detto"><img src="../avatar/parla.webp" alt=""><span></span></div>
       <section class="palco-tel" id="palcoTel"></section>
       <section class="trattative-tel" id="trattTel"></section>
       <section class="mie"><div class="mie-testa"><h3 id="mieTit">Le mie carte</h3><div class="copri-tutte" id="copriTutte"></div></div><div class="griglia" id="mie"></div><div class="perse" id="perse"></div></section>
@@ -113,7 +113,7 @@ export class Telefono {
     d.querySelector('span').textContent = S.banditore?.testo || '';
     const posa = S.banditore?.posa || 'parla';
     const im = d.querySelector('img');
-    if (im.dataset.posa !== posa) { im.dataset.posa = posa; im.src = `avatar/${posa}.webp`; im.onerror = () => { im.onerror = null; im.src = 'avatar/base.webp'; }; }
+    if (im.dataset.posa !== posa) { im.dataset.posa = posa; im.src = `../avatar/${posa}.webp`; im.onerror = () => { im.onerror = null; im.src = '../avatar/base.webp'; }; }
     d.classList.toggle('vis', !!S.banditore?.testo);
     this.palco();
     this.trattative();

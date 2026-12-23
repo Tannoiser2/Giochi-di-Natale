@@ -5,8 +5,9 @@ import { sbloccaAudio, sbloccaVoce, setVoce, impostaVoce } from './suoni.js';
 
 const q = new URLSearchParams(location.search);
 const radice = document.getElementById('app');
+const SCELTO = q.get('gioco');
 const TITOLO = '<h1>Carte di Natale</h1><div class="sottotitolo">il tavolo delle feste</div>';
-const altri = (tv = '') => `<p class="altri">Altri giochi: <a href="../${tv}">Mercante in Fiera</a> <a href="../scarabocchio/${tv}">Scarabocchio</a></p>`;
+const altri = () => '<p class="altri"><a href="../">Tutti i giochi di Natale</a></p>';
 
 function errore(e) {
   console.error(e);
@@ -22,10 +23,10 @@ async function tv() {
   await rete.init();
   const f = Mazziere.salvata();
   const vecchia = f && Date.now() - f.t < 24 * 3600e3 && Object.keys(f.S.giocatori).length ? f : null;
-  radice.innerHTML = `<div class="ben inizio-tv"><img src="../avatar/carta.webp" alt=""><div>${TITOLO}<div class="box">
+  radice.innerHTML = `<div class="ben inizio-tv"><img ${/^[a-z]+$/.test(SCELTO || '') ? `class="cop-inizio" src="img/cop_${SCELTO}.webp"` : 'src="../avatar/carta.webp"'} alt=""><div>${TITOLO}<div class="box">
     <p>Collega questo schermo alla TV e alza il volume.</p>
     ${vecchia ? `<button class="b oro" id="riprendi">Riprendi il tavolo ${esc(vecchia.codice)}</button>` : ''}
-    <button class="b ${vecchia ? 'chiaro' : 'oro'}" id="nuova">Apri un nuovo tavolo</button></div>${altri('?tv')}</div></div>`;
+    <button class="b ${vecchia ? 'chiaro' : 'oro'}" id="nuova">Apri un nuovo tavolo</button></div>${altri()}</div></div>`;
   const via = (riprendi) => async () => {
     sbloccaAudio(); sbloccaVoce(); schermoAcceso();
     const d = document.documentElement;
@@ -35,6 +36,7 @@ async function tv() {
     try {
       if (!(riprendi && await z.riprendi(vecchia))) await z.nuovaStanza();
     } catch (e) { errore(e); return; }
+    if (SCELTO && !(riprendi && z.S.fase === 'gioco')) z.scegliGioco(SCELTO);
     const nb = Number(q.get('bot') || 0);
     if (nb && !riprendi) z.impostaFinti(nb);
     setVoce(z.S.cfg.voce !== false);

@@ -26,8 +26,8 @@ jobs:
       - name: Prepara la cartella del sito
         run: |
           mkdir -p sito
-          cp -r index.html css js font carte avatar img ludoteca voce carte-natale scarabocchio sito/
-          rm -rf sito/{carte-natale,scarabocchio}/{tests,tools}
+          cp -r index.html css js font avatar img ludoteca mercante carte-natale scarabocchio sito/
+          rm -rf sito/{mercante,carte-natale,scarabocchio}/{tests,tools}
           touch sito/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

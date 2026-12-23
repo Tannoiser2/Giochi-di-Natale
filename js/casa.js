@@ -1,0 +1,82 @@
+// Pagina principale dei Giochi di Natale: si sceglie il gioco da aprire sulla TV oppure si entra col codice dal telefono.
+import { GIOCHI } from '../carte-natale/js/giochi/elenco.js';
+
+const TUTTI = [
+  { nome: 'Mercante in Fiera', breve: 'L\'asta delle carte, con il banditore che vi stuzzica.', cop: 'mercante/img/locandina.webp', vai: 'mercante/?tv' },
+  { nome: 'Scarabocchio', breve: 'Il telefono senza fili disegnato: più siete, meglio è.', cop: 'scarabocchio/img/copertina.webp', vai: 'scarabocchio/?tv' },
+  ...GIOCHI.map((g) => ({ nome: g.nome, breve: g.breve, cop: 'carte-natale/' + g.copertina, vai: `carte-natale/?tv&gioco=${g.id}` })),
+];
+const q = new URLSearchParams(location.search), locale = q.get('rete') ? '&rete=' + encodeURIComponent(q.get('rete')) : '', app = document.getElementById('app'), N = TUTTI.length;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// di che gioco è questo codice? torna la cartella, oppure null se la stanza non c'è
+async function cartella(codice) {
+  const { creaRete } = await import('../mercante/js/rete.js');
+  const rete = creaRete();
+  await rete.init();
+  const t = await rete.get(`mercante/rooms/${codice}/stato`);
+  if (!t) return null;
+  const s = JSON.parse(t);
+  return s.app === 'carte' ? 'carte-natale' : s.gioco === 'scarabocchio' ? 'scarabocchio' : 'mercante';
+}
+async function entra(codice) {
+  const avviso = app.querySelector('#avviso'), b = app.querySelector('#entra');
+  b.disabled = true; avviso.textContent = 'Cerco il tavolo...';
+  try {
+    const c = await cartella(codice);
+    if (c) { location.href = `${c}/?s=${codice}${locale}`; return; }
+    avviso.textContent = `Il tavolo ${codice} non c'è: controlla le lettere sulla TV.`;
+  } catch (e) { console.error(e); avviso.textContent = 'Non riesco a collegarmi. Controlla la rete e riprova.'; }
+  b.disabled = false;
+}
+
+const freccia = (d) => `<svg viewBox="0 0 40 60"><path d="${d < 0 ? 'M30 8 L10 30 L30 52' : 'M10 8 L30 30 L10 52'}" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const abete = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -150 L44 -84 H22 L60 -34 H30 L74 24 H-74 L-30 -34 H-60 L-22 -84 H-44Z" fill="#123f35"/><path d="M0 -150 L44 -84 Q20 -96 0 -84 Q-20 -96 -44 -84Z M22 -84 L60 -34 Q30 -50 0 -36 Q-30 -50 -60 -34 L-22 -84Z" fill="#dcecf7" opacity=".85"/><rect x="-9" y="24" width="18" height="24" fill="#3a2216"/></g>`;
+const paesaggio = `<svg class="paesaggio" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice"><path d="M0 210 Q260 90 560 190 T1140 150 T1600 200 V420 H0Z" fill="#5f86ad"/>${abete(120, 220, 0.75)}${abete(250, 190, 0.55)}${abete(1370, 200, 0.7)}${abete(1500, 215, 0.95)}${abete(1020, 175, 0.42)}${abete(640, 200, 0.4)}
+  <g transform="translate(1180 150)"><path d="M-70 60 V0 L0 -46 L70 0 V60Z" fill="#6b3414"/><path d="M-88 6 L0 -58 L88 6 L70 12 L0 -40 L-70 12Z" fill="#f4f9fd"/><rect x="-46" y="14" width="30" height="26" fill="#ffd56b"/><rect x="16" y="14" width="30" height="26" fill="#ffd56b"/><rect x="34" y="-54" width="18" height="30" fill="#7d4a2a"/></g>
+  <path d="M0 290 Q330 180 760 270 T1600 250 V420 H0Z" fill="#c4daec"/><path d="M0 340 Q420 270 860 330 T1600 320 V420 H0Z" fill="#f7fbff"/></svg>`;
+const luci = `<div class="luci">${Array.from({ length: 28 }, (_, i) => `<i style="--n:${i};left:${(i + 0.5) * 100 / 28}%;top:${10 + 14 * Math.sin((i % 7) / 7 * Math.PI)}px;background:hsl(${i * 67} 88% 60%)"></i>`).join('')}</div>`;
+const neve = `<div class="neve">${Array.from({ length: 46 }, (_, i) => `<i style="left:${(i * 61.8) % 100}%;--g:${3 + (i * 7) % 6}px;animation-duration:${9 + (i * 5) % 11}s;animation-delay:${-(i * 3.7) % 20}s"></i>`).join('')}</div>`;
+
+app.innerHTML = `${paesaggio}${neve}${luci}
+  <header><h1>Giochi di Natale</h1><p>La TV è il tavolo, ogni telefono è la tua mano</p></header>
+  <section class="codice"><h2>Entra col codice</h2><div class="riga"><input id="codice" maxlength="4" placeholder="CODICE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Codice del tavolo"><button id="entra">Entra</button></div><p id="avviso">Sono le quattro lettere sulla TV. Oppure inquadra il QR.</p></section>
+  <main><div class="giostra"><button class="freccia" data-v="-1" aria-label="gioco prima">${freccia(-1)}</button><div class="palco">${TUTTI.map((g) => `<button class="cop" aria-label="${esc(g.nome)}"><img src="${g.cop}" alt="${esc(g.nome)}" draggable="false"></button>`).join('')}</div><button class="freccia" data-v="1" aria-label="gioco dopo">${freccia(1)}</button></div></main>
+  <section class="scelta"><h2 id="nome"></h2><p id="breve"></p><button id="apri">Apri sulla TV</button></section>
+  <img class="avatar" src="avatar/mercato.webp" alt="">`;
+
+// il carosello: frecce, trascinamento, tastiera; la copertina al centro apre il gioco
+const palco = app.querySelector('.palco'), cop = [...palco.children];
+let ora = 0;
+try { ora = Math.max(0, TUTTI.findIndex((g) => g.nome === localStorage.getItem('gdn_ultimo'))); } catch (e) { /* ok */ }
+const apri = () => { const g = TUTTI[ora]; try { localStorage.setItem('gdn_ultimo', g.nome); } catch (e) { /* ok */ } location.href = g.vai + locale; };
+function posa(tira = 0) {
+  const L = cop[0].offsetWidth, posti = cop.map(() => 0);
+  cop.forEach((e, i) => {
+    let d = (((i - ora) % N) + N) % N; if (d > N / 2) d -= N; d += tira;
+    const a = Math.abs(d), x = Math.sign(d) * L * (a <= 1 ? a * 0.84 : 0.84 + (a - 1) * 0.54), sc = Math.max(0.4, 1 - a * 0.17), prima = Number(e.dataset.x || 0);
+    posti[i] = a; e.dataset.x = x;
+    e.classList.toggle('salta', Math.abs(prima - x) > L * 2.2); // passa dietro: niente corsa da un lato all'altro
+    e.style.transform = `translate(-50%,-50%) translateX(${x}px) rotate(${d * 2.2}deg) scale(${sc})`;
+    e.style.zIndex = 20 - Math.round(a * 2); e.style.opacity = a > 3.6 ? 0 : 1; e.style.filter = `brightness(${Math.max(0.5, 1 - a * 0.16)})`;
+    e.classList.toggle('centro', a < 0.5);
+  });
+  app.querySelector('#nome').textContent = TUTTI[ora].nome; app.querySelector('#breve').textContent = TUTTI[ora].breve;
+}
+const gira = (d) => { ora = (((ora + d) % N) + N) % N; posa(); };
+let x0 = null, tirato = false;
+palco.onpointerdown = (e) => { x0 = e.clientX; tirato = false; };
+palco.onpointermove = (e) => { if (x0 === null) return; const d = e.clientX - x0; if (!tirato && Math.abs(d) > 10) { tirato = true; palco.setPointerCapture(e.pointerId); palco.classList.add('tira'); } if (tirato) posa(d / (cop[0].offsetWidth * 0.84)); };
+palco.onpointerup = palco.onpointercancel = (e) => { if (x0 === null) return; const d = e.clientX - x0, P = cop[0].offsetWidth * 0.84; x0 = null; palco.classList.remove('tira'); if (tirato) gira(Math.abs(d) < P * 0.16 ? 0 : -(Math.round(d / P) || Math.sign(d))); };
+cop.forEach((e, i) => { e.onclick = () => { if (tirato) { tirato = false; return; } if (i === ora) apri(); else { ora = i; posa(); } }; });
+app.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => gira(Number(b.dataset.v)); });
+app.querySelector('#apri').onclick = apri;
+const campo = app.querySelector('#codice'), invia = () => { const c = campo.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) entra(c); else { app.querySelector('#avviso').textContent = 'Servono quattro lettere.'; campo.focus(); } };
+app.querySelector('#entra').onclick = invia;
+campo.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') invia(); };
+document.onkeydown = (e) => { if (e.key === 'ArrowLeft') gira(-1); else if (e.key === 'ArrowRight') gira(1); else if (e.key === 'Enter' && e.target === document.body) apri(); };
+addEventListener('resize', () => posa());
+addEventListener('pageshow', () => { app.querySelector('#entra').disabled = false; });
+posa();
+// un vecchio collegamento con il codice (?s=ABCD) porta al gioco giusto
+if (q.get('s')) { campo.value = q.get('s').toUpperCase().slice(0, 4); invia(); }
