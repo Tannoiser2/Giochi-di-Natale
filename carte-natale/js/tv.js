@@ -5,8 +5,10 @@ import { setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso,
 import { faccia } from './facce.js';
 import { GIOCHI, GIOCO } from './giochi/elenco.js';
 
-const ANIMATE = ['parla', 'attesa', 'indica', 'carta', 'soldi', 'saluta', 'sorpreso', 'ride', 'pensa', 'occhiolino', 'tensione', 'rullo', 'festeggia', 'triste', 'wow', 'trofeo', 'sussurra', 'applaude'];
-const SIMILE = { parla_b: 'parla', carta_b: 'carta', attesa_b: 'attesa' };
+const ANIMATE = ['parla', 'attesa', 'indica', 'carta', 'soldi', 'saluta', 'sorpreso', 'ride', 'pensa', 'occhiolino', 'tensione', 'rullo', 'festeggia', 'triste', 'wow', 'trofeo', 'sussurra', 'applaude',
+  'lacrima', 'occhiolino_b', 'affare', 'stretta', 'megafono', 'abbraccio', 'busta', 'lente', 'orecchio', 'conta1', 'martello', 'mercato', 'soldi_pioggia', 'disperato', 'campanella', 'orologio', 'sbadiglio',
+  'busta_premio', 'sacco_aperto', 'pergamena', 'brindisi', 'inchino', 'pausa'];
+const SIMILE = { parla_c: 'parla', indica_b: 'indica', triste_b: 'triste', pensieroso: 'pensa', conta2: 'conta1', conta3: 'conta1', attesa_occhi: 'attesa', parla_b: 'parla', carta_b: 'carta', attesa_b: 'attesa' };
 
 export class VistaTV {
   constructor(radice) {
@@ -133,9 +135,23 @@ export class VistaTV {
     this.posa(b.posa);
     clearTimeout(this._att);
     this._n = b.n;
-    Promise.resolve(fine).then(() => { if (this._n === b.n) this._att = setTimeout(() => this.posa('attesa'), 3500); });
+    Promise.resolve(fine).then(() => { if (this._n === b.n) this._att = setTimeout(() => this.riposa(0), 3500); });
+  }
+  // quando aspetta non sta fermo: braccia conserte, ci pensa, guarda l'ora, sbadiglia se passa troppo tempo
+  riposa(g) {
+    if (this.S?.pausa) this.posa('pausa');
+    else {
+      const l = g < 2 ? ['attesa', 'attesa_b', 'pensieroso'] : g < 4 ? ['attesa', 'orecchio', 'occhiolino_b', 'lente', 'pensa'] : ['orologio', 'sbadiglio', 'pausa', 'attesa', 'pensa', 'orecchio'];
+      const x = l.filter((p) => p !== this._posa);
+      this.posa(g === 0 ? 'attesa' : x[Math.floor(Math.random() * x.length)]);
+    }
+    clearTimeout(this._att);
+    this._att = setTimeout(() => this.riposa(g + 1), 4500 + Math.random() * 3000);
   }
   posa(n) {
+    this._posa = n;
+    const moto = ['festeggia', 'wow', 'trofeo', 'soldi_pioggia', 'doppietta', 'tripletta'].includes(n) ? 'salti' : ['martello', 'disperato', 'campanella', 'sorpreso'].includes(n) ? 'scossa' : 'mossa', av = this.$('avatar');
+    av.classList.remove('salti', 'scossa', 'mossa'); void av.offsetWidth; av.classList.add(moto);
     const a = SIMILE[n] || n, an = this.$('anim'), box = this.$('avatar');
     this.$('ferma').src = `../avatar/${n}.webp`;
     if (this.pronte[a]) { if (an.dataset.n !== a) { an.dataset.n = a; an.src = `../avatar/anim/${a}.webp`; } box.classList.add('animato'); } else box.classList.remove('animato');

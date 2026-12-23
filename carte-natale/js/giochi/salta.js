@@ -30,7 +30,7 @@ async function mano(z) {
   const fila = [...vivi.slice(k + 1), ...vivi.slice(0, k + 1)]; // il mazziere parla per ultimo
   const mazzo = mescola(MAZZO, z.rnd);
   Object.assign(m, { giro: m.giro + 1, fila, carte: {}, viste: [], tutte: false, persi: [], turno: null, fatti: [] });
-  if (m.giro > 1) z.di(vivi.length === 2 ? 'saltaDuello' : 'saltaGiro', { k: vivi.length });
+  if (m.giro > 1) z.di(vivi.length === 2 ? 'saltaDuello' : vivi.length <= 4 && Math.random() < 0.5 ? 'saltaPochi' : 'saltaGiro', { k: vivi.length, nome: z.nome(vivi[0]), altro: z.nome(vivi[1]) });
   for (const u of fila) { m.carte[u] = mazzo.shift(); z.evento('dai', { uid: u }); z.suona('gira'); await z.attendi(260); }
   await z.attendi(1100);
 
@@ -38,7 +38,8 @@ async function mano(z) {
     const u = fila[i], ultimo = i === fila.length - 1;
     m.turno = u;
     z.suona('turno');
-    if (Math.random() < 0.55 || i === 0) z.di(ultimo ? 'saltaUltimo' : 'saltaTurno', { nome: z.nome(u), altro: z.nome(fila[i + 1]) });
+    if (m.vite[u] === 1 && c.vite > 1 && !ultimo && Math.random() < 0.5) z.di('saltaUltimaVita', { nome: z.nome(u) });
+    else if (Math.random() < 0.7 || i === 0) z.di(ultimo ? 'saltaUltimo' : 'saltaTurno', { nome: z.nome(u), altro: z.nome(fila[i + 1]) });
     const v = await z.chiedi(u, 'scambio', { verso: ultimo ? null : fila[i + 1] }, {
       valida: (_, x) => (x === 'tieni' || x === 'scambia' ? x : undefined),
       predef: () => 'tieni',
@@ -100,7 +101,15 @@ async function mano(z) {
     z.evento('persi', { uids: persi });
     z.suona('peccato');
     const fuori = persi.filter((u) => !m.vite[u]);
-    await z.di(persi.length > 1 ? 'saltaPersiN' : 'saltaPerso', { nome: nomi, carta: nomeCarta(m.carte[persi[0]]) });
+    // sfortuna di fila: la stessa persona perde da sola due o tre volte
+    m.serie = persi.length === 1 && m.serie?.u === persi[0] ? { u: persi[0], n: m.serie.n + 1 } : { u: persi[0], n: persi.length === 1 ? 1 : 0 };
+    const caduta = persi.length > 1 ? 'saltaPersiN' : m.serie.n >= 3 ? 'sfortuna3' : m.serie.n === 2 ? 'sfortuna2' : min === 1 && Math.random() < 0.5 ? 'saltaAsso' : 'saltaPerso';
+    await z.di(caduta, { nome: nomi, carta: nomeCarta(m.carte[persi[0]]) });
+    if (c.vitaPaga) {
+      for (const u of persi) z.paga(u, c.quota);
+      z.evento('paga', { uids: persi }); z.suona('moneta');
+      await z.di('saltaPaga', { cifra: S.piatto });
+    }
     if (fuori.length) await z.di(fuori.length > 1 ? 'saltaFuoriN' : 'saltaFuori', { nome: elenco(fuori.map((u) => z.nome(u))) });
   }
   await z.attendi(2200);
@@ -203,7 +212,15 @@ function evento(box, e, S) {
     setTimeout(fine, dur / kr + 250); // se l'animazione non avvisa, la carta torna comunque al suo posto
   };
   const dice = (u, t, cls = '') => { const d = q(u)?.querySelector('.pdice'); if (!d) return; d.textContent = t; d.className = 'pdice'; void d.offsetWidth; d.className = 'pdice vis ' + cls; };
-  if (e.tipo === 'dai' && q(e.uid)) vola([MAZZO, centro(e.uid)], 620, { arrivo: e.uid, alza: 30, ruota: 360, grande: 1.1 });
+  if (e.tipo === 'paga') {
+    e.uids.forEach((u, k) => { for (let i = 0; i < 4; i++) {
+      const s = document.createElement('i'), a = centro(u);
+      s.className = 'soldo'; s.style.left = a[0] + 'px'; s.style.top = a[1] + 'px';
+      box.appendChild(s);
+      s.animate([{ transform: 'none' }, { transform: `translate(${(780 - a[0]) / 2}px,${(440 - a[1]) / 2 - 90}px) scale(1.5)` }, { transform: `translate(${780 - a[0]}px,${440 - a[1]}px)` }], { duration: 750 / kr, delay: (i * 90 + k * 150) / kr, easing: 'ease-in', fill: 'both' }).onfinish = () => s.remove();
+    } });
+    const P = box.querySelector('#stPiatto'); P.classList.remove('cresce'); void P.offsetWidth; P.classList.add('cresce');
+  } else if (e.tipo === 'dai' && q(e.uid)) vola([MAZZO, centro(e.uid)], 620, { arrivo: e.uid, alza: 30, ruota: 360, grande: 1.1 });
   else if (e.tipo === 'tiene') dice(e.uid, 'tengo');
   else if (e.tipo === 'scambio') {
     // chi scambia salta (a balzi) sopra i posti con il Cavallo; l'altra carta torna indietro dal centro del tavolo
@@ -233,7 +250,7 @@ function tel(S, me) {
   if (m.vince) return { alto: m.vince === me ? `<div class="avviso oro">Hai vinto ${euro(S.ultimo.vincite[me])}!</div>` : `<div class="avviso">Vince ${esc(S.giocatori[m.vince].nome)}</div>`, carte: '' };
   if (!viva && !m.persi.includes(me)) return { alto: `${vite}<div class="avviso">Sei fuori! Goditi lo spettacolo sulla TV: restano in ${m.ordine.filter((u) => m.vite[u] > 0).length}.</div>`, carte: '' };
   let alto = vite, sotto = '';
-  if (m.persi.includes(me)) alto += `<div class="avviso rosso">${viva ? 'Carta più bassa: perdi una vita' : 'Carta più bassa: sei fuori!'}</div>`;
+  if (m.persi.includes(me)) alto += `<div class="avviso rosso">${viva ? 'Carta più bassa: perdi una vita' : 'Carta più bassa: sei fuori!'}${S.cfg.salta.vitaPaga ? `<small>metti ${euro(S.cfg.salta.quota)} nel piatto</small>` : ''}</div>`;
   else if (m.tutte) alto += '<div class="avviso">Salvo!</div>';
   else if (tocca) {
     const v = ch.verso ? esc(S.giocatori[ch.verso].nome) : '';
@@ -247,13 +264,14 @@ function tel(S, me) {
 export default {
   id: 'salta', nome: 'Salta cavallo', min: 2, copertina: ['mazzi/napoletane/c9.webp', 'mazzi/napoletane/d10.webp'],
   breve: 'Una carta, tre vite. La più bassa perde.',
-  cfg: { quota: 100, vite: 3, reChiude: false },
+  cfg: { quota: 100, vite: 3, vitaPaga: true, reChiude: false },
   opzioni: [
     { k: 'quota', t: 'Quota a testa', val: [10, 20, 50, 100, 150, 200, 300, 500], f: euro },
     { k: 'vite', t: 'Vite', val: [1, 2, 3, 4, 5], f: String },
+    { k: 'vitaPaga', t: 'Ogni vita persa', val: [false, true], f: (v) => (v ? 'una quota nel piatto' : 'non costa') },
     { k: 'reChiude', t: 'Il Re blocca', val: [false, true], f: (v) => (v ? 'tutto il giro' : 'lo scambio') },
   ],
   regole: ['Al tuo turno tieni la carta o la scambi con il vicino, che non può rifiutare.', 'Se il vicino ha il <b>Cavallo</b>, lo scambio salta a quello dopo. Se ha il <b>Re</b>, è bloccato.',
-    'L\'ultimo del giro cambia con il mazzo.', 'Si scoprono le carte: la più bassa perde una vita (l\'Asso vale 1). Vince chi resta.'],
+    'L\'ultimo del giro cambia con il mazzo.', 'Si scoprono le carte: la più bassa perde una vita (l\'Asso vale 1) e mette un\'altra <b>quota</b> nel piatto. Vince chi resta.'],
   prepara, mano, tv, evento, tel,
 };

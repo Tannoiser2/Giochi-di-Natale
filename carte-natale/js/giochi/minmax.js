@@ -67,11 +67,11 @@ async function mano(z) {
   await z.attendi(1200);
 
   // ---- un giro di puntate: il primo dichiara, gli altri pagano, lasciano o rilanciano (una volta sola)
-  const lascia = async (u) => { m.fuori.push(u); scarti.push(...tutte(m, u)); detto(u, 'lascio'); z.evento('lascia', { uid: u }); z.suona('peccato'); z.di('mmLascia', { nome: z.nome(u) }); await z.attendi(1000); };
+  const lascia = async (u) => { m.fuori.push(u); scarti.push(...tutte(m, u)); detto(u, 'lascio'); z.evento('lascia', { uid: u }); z.suona('peccato'); z.di('mmLascia', { nome: z.nome(u) }); await z.attendi(1000); const r = attivi(m); if (r.length === 2 && fila.length > 2) z.di('mmDue', { nome: z.nome(r[0]), altro: z.nome(r[1]) }); };
   const puntata = async (finale) => {
     Object.assign(m, { fase: finale ? 'finale' : 'puntata', quota: 0, messo: {}, rilanciato: false, detto: {}, chi: null });
     z.salva();
-    if (finale) await z.di('mmFinale');
+    if (finale) await z.di('mmFinale'); else if (m.giro > 1) z.di('mmPuntata');
     let coda = attivi(m);
     while (coda.length && attivi(m).length > 1) {
       const u = coda.shift();
@@ -87,7 +87,7 @@ async function mano(z) {
         if (v === 'lascia') { await lascia(u); continue; }
         m.quota = v; m.messo[u] = v; z.paga(u, v); detto(u, euro(v));
         z.evento('punta', { uid: u, v }); z.suona('moneta');
-        await z.di('mmQuota', { nome: z.nome(u), cifra: v });
+        await z.di(v >= c.quotaMax && c.quotaMax >= 2 * c.quotaMin ? 'mmQuotaAlta' : 'mmQuota', { nome: z.nome(u), cifra: v });
         continue;
       }
       const ril = m.rilanciato || !c.rilancio ? [] : rilanci(m.quota, c);
@@ -137,7 +137,7 @@ async function mano(z) {
       m.chi = u;
       m.offerta = { carta, da, obbligo: false };
       z.evento('offre', { uid: u, carta }); z.suona('gira');
-      if (da) z.di('mmPassata', { nome: z.nome(u) });
+      z.di(carta[0] === 'j' ? 'mmJolly' : da ? 'mmPassata' : 'mmCartaPer', { nome: z.nome(u) });
       const v = await z.chiedi(u, 'carta', { carta, da }, {
         valida: (_, x) => (x === 'tieni' || x === 'altra' ? x : undefined), predef: () => 'tieni',
         bot: () => (costo(carta, forza(m, u).d) <= 4 ? 'tieni' : 'altra'),
@@ -243,6 +243,10 @@ async function mano(z) {
     if (lati.length === 2) await z.di('mmVince2', { nome: nomi(E.min), k: E.min.v, altro: nomi(E.max), h: E.max.v, cifra: tot });
     else await z.di(lati[0].l === 'min' ? 'mmSoloMin' : 'mmSoloMax', { nome: nomi(lati[0]), k: lati[0].v, cifra: tot });
   }
+  // vittorie di fila
+  const vinc = Object.keys(m.esito.quote), solo = vinc.length === 1 ? vinc[0] : null;
+  m.serie = solo && vecchio.serie?.u === solo ? { u: solo, n: vecchio.serie.n + 1 } : { u: solo, n: solo ? 1 : 0 };
+  if (m.serie.n >= 2) await z.di(m.serie.n === 2 ? 'doppietta' : 'tripletta', { nome: z.nome(solo) });
   S.ultimo = { gioco: 'minmax', vincite: { ...m.esito.quote } };
   z.salva();
   // tutti pronti (dal telefono) oppure il pulsante sulla TV: si dà un'altra mano

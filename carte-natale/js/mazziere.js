@@ -160,11 +160,16 @@ export class Mazziere {
     if (this.replay.length) return Promise.resolve();
     const el = FRASI[tipo];
     if (!el) { console.warn('frase mancante', tipo); return Promise.resolve(); }
-    let f = caso(el);
-    if (el.length > 1) while (f === this._ultima) f = caso(el);
-    this._ultima = f;
-    const metti = (voce) => f[0].replace(/\{(\w+)\}/g, (_, k) => (typeof d[k] === 'number' && k === 'cifra' ? (voce ? euroParlato(d[k]) : euro(d[k])) : d[k] ?? ''));
-    this.S.mazziere = { testo: metti(false), posa: posa || f[1], n: this.S.mazziere.n + 1 };
+    const [pose, frasi] = el, S = this.S;
+    // non ripete le ultime frasi dello stesso tipo né l'ultima posa
+    const dette = ((this.dette ||= {})[tipo] ||= []);
+    const scelte = frasi.filter((f) => !dette.includes(f));
+    const f = caso(scelte.length ? scelte : frasi);
+    dette.push(f);
+    if (dette.length > Math.floor(frasi.length * 0.6)) dette.shift();
+    const p1 = pose.filter((x) => x !== S.mazziere.posa);
+    const metti = (voce) => { const t = f.replace(/\{(\w+)\}/g, (_, k) => (typeof d[k] === 'number' && k === 'cifra' ? (voce ? euroParlato(d[k]) : euro(d[k])) : d[k] ?? '')); return t[0].toUpperCase() + t.slice(1); };
+    S.mazziere = { testo: metti(false), posa: posa || caso(p1.length ? p1 : pose), n: S.mazziere.n + 1 };
     this.salva();
     const id = ++this.nVoce, testo = metti(true);
     const ora = () => (id <= this.taglio || this.nVoce - id >= 2 ? null : Promise.race([parla(testo), new Promise((r) => setTimeout(r, 12000))]));
@@ -217,7 +222,7 @@ export class Mazziere {
       if (umani) { out[u] = predef(u); mio.fatti.push(u); continue; }
       setTimeout(() => { const id = mio.id; const t = setInterval(() => { if (S.pausa && !this.stop) return; clearInterval(t); this.risposte?.(u, id, bot ? bot(u) : predef(u)); }, 50); }, (900 + Math.random() * 1500) / ACCEL);
     }
-    let passati = 0, sveglia = false, prima = Date.now();
+    let passati = 0, sveglia = false, chiacchiera = false, prima = Date.now();
     const limite = (S.cfg.tempo || 0) * 1000;
     while (uids.some((u) => !(u in out))) {
       await new Promise((r) => setTimeout(r, 40));
@@ -225,6 +230,7 @@ export class Mazziere {
       const ora = Date.now();
       if (!S.pausa) passati += (ora - prima) * ACCEL;
       prima = ora;
+      if (!chiacchiera && !umani && uids.length === 1 && passati > 11000) { chiacchiera = true; this.di('chiacchiere', { nome: this.nome(uids[0]) }); }
       if (!sveglia && !umani && passati > (limite ? limite * 0.6 : 25000)) {
         sveglia = true;
         const m = uids.filter((u) => !(u in out));

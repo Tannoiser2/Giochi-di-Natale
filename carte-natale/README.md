@@ -3,7 +3,7 @@
 Giochi di carte da fare in famiglia: la **TV** (iPad o computer) è il tavolo con il mazziere, ogni **telefono** è la mano di un giocatore (si entra con il QR). Da 2 a 16 giocatori.
 
 ## Giochi
-- **Salta cavallo**: una carta, tre vite. Tieni o scambi col vicino; il Cavallo fa saltare lo scambio a chi segue, il Re lo blocca (opzione: chiude tutto il giro). L'ultimo cambia col mazzo. La più bassa perde una vita; a pari merito la perdono tutti; se cadrebbero tutti insieme si rigioca.
+- **Salta cavallo**: una carta, tre vite. Tieni o scambi col vicino; il Cavallo fa saltare lo scambio a chi segue, il Re lo blocca (opzione: chiude tutto il giro). L'ultimo cambia col mazzo. La più bassa perde una vita; a pari merito la perdono tutti; ogni vita persa mette un'altra quota nel piatto (si può togliere); se cadrebbero tutti insieme si rigioca.
 - **Minimo e massimo**: due mazzi da poker più quattro jolly. Due carte (una coperta), tre giri di puntata e carta, un cambio a pagamento, ultima puntata, dichiarazione segreta. Asso 1/11, figure 0/10, jolly 0/12.
 
 I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.
