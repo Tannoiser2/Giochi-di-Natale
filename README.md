@@ -7,6 +7,9 @@ Versione digitale del classico gioco d'asta, pensata per giocare in famiglia:
 - **ogni ospite** inquadra il QR code con il telefono, scrive il nome ed è subito al banco: fa le offerte in euro,
   vede le sue carte, vende e compra dagli altri giocatori.
 
+Nello stesso sito c'è anche **Scarabocchio**, il telefono senza fili disegnato: modulo separato nella cartella `scarabocchio/`
+(vedi il suo README), con la stessa rete Firebase. Per aggiungere un gioco: nuova cartella, riga in `ALTRI` di `js/main.js`, cartella in `pages.yml`.
+
 Si gioca qui: **https://tannoiser2.github.io/Mercante-in-fiera/** (sulla TV: *Apri il banco della TV*).
 
 ## Come si gioca

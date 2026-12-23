@@ -1,0 +1,75 @@
+/* Scarabocchio: quaderno a quadretti, biro blu e biro rossa */
+@font-face { font-family: 'Schizzo'; src: url('../font/CabinSketch.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Mano'; src: url('../font/PatrickHand.woff2') format('woff2'); font-display: swap; }
+:root { --carta: #fbfaf1; --riga: #c5dbea; --blu: #12306f; --rosso: #d0262e; --giallo: #ffe27a; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+html, body { margin: 0; height: 100%; color: var(--blu); font-family: 'Mano', sans-serif; background-color: var(--carta);
+  background-image: linear-gradient(var(--riga) 1px, transparent 1px), linear-gradient(90deg, var(--riga) 1px, transparent 1px); background-size: 24px 24px; }
+body { overscroll-behavior: none; user-select: none; -webkit-user-select: none; }
+button, input { font-family: inherit; color: inherit; } button { cursor: pointer; touch-action: manipulation; }
+.titolo { font: 700 54px/1 'Schizzo'; margin: 0; color: var(--rosso); text-align: center; }
+.sotto { text-align: center; font-size: 21px; margin: 6px 0 20px; }
+.foglietto { background: var(--giallo); padding: 20px; box-shadow: 0 6px 16px #12306f33; border-radius: 3px 3px 22px 3px; text-align: center; }
+.foglietto h2 { font: 700 30px/1.1 'Schizzo'; margin: 0 0 10px; } .foglietto p { font-size: 21px; line-height: 1.25; margin: 0 0 12px; }
+input { width: 100%; font-size: 24px; padding: 11px; border: 3px solid var(--blu); border-radius: 12px; background: #fff; text-align: center; user-select: text; -webkit-user-select: text; min-width: 0; }
+.tasto { display: block; width: 100%; border: 0; border-radius: 14px; background: var(--rosso); color: #fff; font-size: 25px; padding: 12px 16px; margin-top: 10px; text-decoration: none; text-align: center; box-shadow: 0 4px 0 #8c141b; white-space: nowrap; }
+.tasto:active { transform: translateY(3px); box-shadow: 0 1px 0 #8c141b; } .tasto:disabled { background: #a9a48c; box-shadow: none; }
+.tasto.chiaro { background: #fff; color: var(--blu); box-shadow: 0 4px 0 #12306f55; }
+.etichetta { display: inline-block; background: var(--c); color: #fff; font-size: 26px; padding: 5px 18px; border-radius: 9px; white-space: nowrap; }
+.avviso { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: var(--rosso); color: #fff; text-align: center; padding: 8px; font-size: 19px; z-index: 99; } .scollegato .avviso { display: block; }
+.coriandoli { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 90; }
+
+/* telefono */
+.tel { max-width: 480px; margin: 0 auto; min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px; justify-content: center; }
+.tel > .etichetta { align-self: center; } .tel .sotto { margin: -8px 0 4px; }
+.barra { display: flex; align-items: center; gap: 10px; } .barra b { flex: 1; font-size: 25px; line-height: 1.05; font-weight: 400; }
+#tempo { flex: none; min-width: 58px; text-align: center; font: 700 28px/1 'Schizzo'; color: #fff; background: var(--blu); border-radius: 12px; padding: 9px 8px; } #tempo.poco { background: var(--rosso); }
+.scelte { display: flex; flex-direction: column; gap: 11px; }
+.scelta { border: 3px solid var(--blu); background: #fff; border-radius: 14px; padding: 13px; font-size: 24px; line-height: 1.1; }
+.scelta.voto { display: flex; align-items: center; gap: 12px; text-align: left; padding: 8px 12px; } .scelta em { font: 700 34px/1 'Schizzo'; color: var(--rosso); min-width: 30px; text-align: center; } .scelta span { flex: 1; min-width: 0; } .scelta small { display: block; font-size: 18px; opacity: .75; }
+.scelta.su { background: var(--giallo); border-color: var(--rosso); } .scelta:disabled { opacity: .45; }
+.firma { text-align: center; font-size: 20px; margin: 0; }
+.lavagna { height: 100dvh; min-height: 0; gap: 8px; justify-content: flex-start; } .lavagna .tasto { margin: 0; flex: none; padding: 9px; }
+.spazio { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#tela { touch-action: none; border-radius: 6px; box-shadow: 0 0 0 3px var(--blu); display: block; }
+.spazio { padding: 3px; }
+.colori { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .colori button { height: 36px; border-radius: 9px; border: 2px solid #12306f55; background: var(--c); font-size: 17px; padding: 0; }
+.colori .su, .attrezzi .su { outline: 4px solid var(--rosso); outline-offset: -1px; }
+.attrezzi { display: flex; gap: 6px; } .attrezzi button { flex: 1 0 40px; height: 40px; border: 2px solid var(--blu); border-radius: 9px; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 19px; padding: 0 6px; } .attrezzi button[id] { flex: 1 0 70px; } .attrezzi i { background: var(--blu); border-radius: 50%; display: block; }
+.indovina { justify-content: flex-start; } .riga { display: flex; gap: 8px; } .riga .tasto { width: auto; margin: 0; flex: none; }
+.opera canvas { width: min(100%, 62dvh); display: block; margin: 0 auto; border-radius: 6px; box-shadow: 0 0 0 3px var(--blu); }
+
+/* TV */
+.modo-tv { overflow: hidden; } .tv { position: fixed; inset: 0; overflow: hidden; }
+.scena { position: absolute; left: 0; top: 0; height: 1080px; transform-origin: 0 0; }
+.scena .titolo { font-size: 74px; } .scena .sotto { font-size: 34px; }
+#campo { position: absolute; inset: 0; }
+.sala { display: flex; height: 100%; padding: 60px 60px 40px; gap: 60px; } .sala .sx { flex: 1; min-width: 0; } .sala .sx .titolo { font-size: 132px; }
+.invito { display: flex; gap: 30px; align-items: center; justify-content: center; margin-top: 26px; } .qr { width: 390px; height: 390px; flex: none; box-shadow: 0 0 0 5px var(--blu); } .qr svg { display: block; width: 100%; height: 100%; }
+.invito p { font-size: 34px; line-height: 1.1; margin: 0 0 14px; max-width: 240px; } .cod { font: 700 82px/1 'Schizzo'; color: var(--rosso); }
+.sala .dx { width: 660px; flex: none; display: flex; flex-direction: column; gap: 16px; padding: 30px; } .sala .dx h2 { font-size: 46px; }
+.gente { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-content: flex-start; } .sala .gente { flex: 1; min-height: 0; } .scena .etichetta { font-size: 36px; } .gente.tanti .etichetta { font-size: 28px; padding: 3px 14px; }
+.regola { display: flex; align-items: center; gap: 10px; font-size: 30px; margin: 10px 0; } .regola span { flex: 1; text-align: left; white-space: nowrap; } .regola button { min-width: 108px; font-size: 27px; padding: 8px 10px; border: 3px solid var(--blu); background: #fff; border-radius: 11px; white-space: nowrap; } .regola .su { background: var(--blu); color: #fff; }
+.tasto.grande { font-size: 42px; }
+.oste { position: absolute; left: 24px; bottom: 0; display: flex; align-items: flex-end; pointer-events: none; z-index: 5; } .oste img { height: 330px; width: 300px; object-fit: contain; object-position: 50% 100%; order: -1; }
+.fumetto { background: #fff; border: 4px solid var(--blu); border-radius: 26px 26px 26px 4px; padding: 14px 22px; font-size: 32px; line-height: 1.1; max-width: 400px; margin-bottom: 150px; } .fumetto:empty { display: none; } .fumetto.su { animation: salta .35s; } @keyframes salta { from { transform: scale(.7); } 60% { transform: scale(1.05); } }
+.comandi { position: absolute; right: 24px; top: 18px; display: flex; gap: 10px; align-items: center; font-size: 26px; z-index: 6; } .comandi button { font-size: 25px; border: 3px solid var(--blu); background: #fff; border-radius: 11px; padding: 6px 16px; white-space: nowrap; } [data-fase=attesa] .comandi { top: auto; bottom: 40px; right: 750px; }
+.inpausa { display: none; position: absolute; inset: 0; z-index: 4; background: #fbfaf1dd; align-items: center; justify-content: center; font: 700 170px 'Schizzo'; color: var(--rosso); } .inpausa.su { display: flex; }
+.lavoro { text-align: center; padding: 40px 60px; } .lavoro .titolo { font-size: 130px; } .lavoro .sotto { margin: 0 0 10px; }
+.cronometro { width: 250px; height: 250px; margin: 24px auto 14px; border: 10px solid var(--blu); border-radius: 50% 47% 52% 48%; background: #fff; display: flex; align-items: center; justify-content: center; font: 700 120px/1 'Schizzo'; } .cronometro.poco { border-color: var(--rosso); color: var(--rosso); animation: salta 1s infinite; }
+.cronometro.piccolo { position: absolute; right: 50px; bottom: 34px; width: 150px; height: 150px; margin: 0; font-size: 70px; }
+.mancano { font-size: 40px; margin: 0 0 22px; } .lavoro .gente { max-width: 1240px; margin: 0 auto; } .lavoro .etichetta { background: #fff; color: var(--c); box-shadow: inset 0 0 0 3px var(--c); } .lavoro .etichetta.fatto { background: var(--c); color: #fff; }
+.svela { height: 100%; padding: 80px 60px 0; } .palco { display: flex; justify-content: center; margin-top: 16px; }
+.pagina { position: relative; background: #fff; padding: 12px 12px 0; box-shadow: 0 8px 22px #12306f40; width: calc(var(--l) + 24px); } .palco .pagina { animation: arriva .45s; } @keyframes arriva { from { transform: translateX(500px) rotate(9deg); opacity: 0; } }
+.dentro { width: var(--l); height: var(--l); display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.05; overflow: hidden; } .dentro canvas { width: 100%; height: 100%; } .frase .dentro { background: var(--giallo); padding: 5%; }
+.autore { display: flex; align-items: center; justify-content: center; gap: 12px; height: 56px; font-size: 34px; white-space: nowrap; overflow: hidden; } .autore i { font: 700 36px 'Schizzo'; color: var(--rosso); }
+.striscia { position: absolute; right: 40px; bottom: 26px; display: flex; gap: 14px; } .striscia .pagina { padding: 6px 6px 0; width: calc(var(--l) + 12px); } .striscia .autore { font-size: 20px; height: 30px; gap: 6px; } .striscia .autore i { font-size: 20px; }
+.griglia { display: grid; gap: 22px 28px; justify-content: center; margin-top: 26px; }
+.cuori { position: absolute; right: -14px; top: -20px; display: flex; align-items: center; gap: 8px; background: #fff; border: 4px solid var(--rosso); border-radius: 40px; padding: 3px 16px; font-size: 42px; animation: salta .5s; } .cuore { width: 38px; fill: var(--rosso); flex: none; } .vince { outline: 8px solid var(--rosso); }
+.finale { display: flex; height: 100%; padding: 84px 60px 40px; gap: 50px; justify-content: flex-end; } .opera-top { flex: 0 1 660px; min-width: 0; text-align: center; } .opera-top .titolo { font-size: 58px; margin-bottom: 18px; white-space: nowrap; } #opera { display: flex; flex-direction: column; align-items: center; } .didascalia { font-size: 34px; line-height: 1.1; margin: 14px 0; text-align: center; }
+.finale .foglietto { width: 640px; flex: none; display: flex; flex-direction: column; } .finale h2 { font-size: 54px; } .finale ol { list-style: none; margin: 0; padding: 0; flex: 1; } .finale li { display: flex; align-items: center; gap: 14px; font-size: 40px; line-height: 1.35; } .finale li em { font: 700 38px 'Schizzo'; width: 56px; } .finale li span { flex: 1; text-align: left; } .finale li.primo { font-size: 54px; } .finale .cuore { width: 30px; } .fitta li { font-size: 32px; line-height: 1.25; } .fitta li.primo { font-size: 38px; }
+.due { display: flex; gap: 14px; }
+[data-fase=fine] .oste img { height: 250px; width: 220px; } [data-fase=fine] .fumetto { max-width: 420px; font-size: 27px; margin-bottom: 14px; } [data-fase=svela] .oste img, [data-fase=voto] .oste img { height: 270px; width: 230px; } [data-fase=svela] .fumetto, [data-fase=voto] .fumetto { max-width: 310px; font-size: 28px; margin-bottom: 110px; }
+.stretta .sala { gap: 36px; padding-left: 40px; } .stretta .sala .sx .titolo { font-size: 104px; } .stretta .qr { width: 350px; height: 350px; } .stretta[data-fase=attesa] .fumetto { max-width: 330px; }
+.torna { color: var(--blu); font-size: 21px; text-align: center; }
+.torna { margin: 0; } .torna a { color: var(--rosso); margin-left: 8px; white-space: nowrap; }

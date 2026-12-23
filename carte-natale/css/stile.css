@@ -110,3 +110,4 @@ button { font-family: inherit; cursor: pointer; color: inherit; } img { -webkit-
 
 .s-tit { display: flex; align-items: center; justify-content: space-between; gap: 12px; white-space: nowrap; } .finti { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; } .finti b { min-width: 28px; text-align: center; font-size: 21px; color: var(--oro); } .finti button { border: 0; background: #2e8b57; border-radius: 9px; padding: 6px 12px; font-weight: 800; font-size: 16px; }
 .conti .nota { margin: -8px 0 14px; font-size: 21px; font-weight: 600; }
+.ben .altri { font-size: 16px; margin: 0; } .altri a { color: var(--oro); font-weight: 800; margin-left: 10px; white-space: nowrap; }

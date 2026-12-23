@@ -441,3 +441,10 @@ img { -webkit-user-drag: none; user-select: none; }
 .quota-scelta h2 { font: 26px 'Rye'; color: var(--rosso); margin: 0 0 8px; }
 .quota-scelta p { font-size: 18px; line-height: 1.35; margin: 0 0 12px; }
 .bottone.chiaro { background: #fff; box-shadow: 0 3px 0 #0002; font-size: 16px; }
+
+/* altri giochi di Natale (moduli in cartelle separate) */
+.altro { display: flex; align-items: center; gap: 14px; text-align: left; color: var(--inchiostro); text-decoration: none; }
+.altro + .altro { margin-top: 8px; }
+.altro img { width: 54px; height: 58px; object-fit: contain; flex: none; }
+.altro span { flex: 1; min-width: 0; font-weight: 700; font-size: 16px; } .altro b { display: block; font: 21px 'Rye'; color: var(--rosso); }
+.tel.benvenuto:has(.altri) { padding-top: 16px; padding-bottom: 12px; } .benvenuto:has(.altri) .box { padding: 14px 18px; margin-bottom: 12px; }

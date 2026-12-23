@@ -46,7 +46,7 @@ async function tv() {
     <p>Collega questo schermo alla TV, alza il volume e apri il banco.</p>
     <button class="bottone grande" id="nuova">Apri una nuova fiera</button>
     ${riprendibile ? `<button class="bottone" id="riprendi">Riprendi la fiera ${esc(salvata)}</button>` : ''}
-    </div></div></div>`;
+    </div>${altriGiochi('?tv')}</div></div>`;
   await new Promise((ok) => {
     const via = (riprendi) => async () => {
       sbloccaAudio(); sbloccaVoce(); schermoAcceso();
@@ -73,11 +73,23 @@ async function tv() {
   });
 }
 
+// i giochi della stessa famiglia, ognuno nella sua cartella (ALTRI: cartella, nome, descrizione, figura)
+const ALTRI = [
+  ['carte-natale', 'Carte di Natale', 'Salta cavallo, Minimo e massimo', 'avatar/carta.webp'],
+  ['scarabocchio', 'Scarabocchio', 'il telefono senza fili disegnato', 'scarabocchio/avatar/festeggia.webp'],
+];
+const altriGiochi = (tv = '') => `<div class="box altri"><h2>Altri giochi di Natale</h2>${ALTRI.map(([c, n, d, f]) => `<a class="altro" href="${c}/${tv}"><img src="${f}" alt=""><span><b>${n}</b>${d}</span></a>`).join('')}</div>`;
+
 async function telefono(codice) {
   document.body.classList.add('modo-tel');
   const { Telefono } = await import('./giocatore.js');
   const rete = creaRete();
   await rete.init();
+  // il codice è di un altro gioco: si va da quella parte
+  try {
+    const g = JSON.parse(await rete.get(`mercante/rooms/${codice.toUpperCase()}/stato`) || '{}').gioco;
+    if (ALTRI.some(([c]) => c === g)) { location.replace(`${g}/${location.search}`); return; }
+  } catch (e) { /* ok */ }
   const t = new Telefono(rete, radice, codice.toUpperCase());
   window.telefono = t;
   await t.avvia();
@@ -94,7 +106,7 @@ function inizio() {
     </div>
     <div class="box"><h2>Sei il banditore?</h2><p>Apri il banco su iPad o computer collegato alla TV.</p>
       <a class="bottone" href="?tv">Apri il banco della TV</a></div>
-    </div>`;
+    ${altriGiochi()}</div>`;
   const i = radice.querySelector('#codice');
   const vai = () => {
     const c = i.value.trim().toUpperCase().replace(/[^A-Z]/g, '');

@@ -6,6 +6,7 @@ import { sbloccaAudio, sbloccaVoce, setVoce, impostaVoce } from './suoni.js';
 const q = new URLSearchParams(location.search);
 const radice = document.getElementById('app');
 const TITOLO = '<h1>Carte di Natale</h1><div class="sottotitolo">il tavolo delle feste</div>';
+const altri = (tv = '') => `<p class="altri">Altri giochi: <a href="../${tv}">Mercante in Fiera</a> <a href="../scarabocchio/${tv}">Scarabocchio</a></p>`;
 
 function errore(e) {
   console.error(e);
@@ -24,7 +25,7 @@ async function tv() {
   radice.innerHTML = `<div class="ben inizio-tv"><img src="../avatar/carta.webp" alt=""><div>${TITOLO}<div class="box">
     <p>Collega questo schermo alla TV e alza il volume.</p>
     ${vecchia ? `<button class="b oro" id="riprendi">Riprendi il tavolo ${esc(vecchia.codice)}</button>` : ''}
-    <button class="b ${vecchia ? 'chiaro' : 'oro'}" id="nuova">Apri un nuovo tavolo</button></div></div></div>`;
+    <button class="b ${vecchia ? 'chiaro' : 'oro'}" id="nuova">Apri un nuovo tavolo</button></div>${altri('?tv')}</div></div>`;
   const via = (riprendi) => async () => {
     sbloccaAudio(); sbloccaVoce(); schermoAcceso();
     const d = document.documentElement;
@@ -62,7 +63,7 @@ function inizio() {
       <input id="codice" maxlength="4" placeholder="CODICE" autocapitalize="characters" autocomplete="off">
       <button class="b oro" id="entra">Entra</button>
       ${ultima ? `<a class="piccolo" href="?s=${esc(ultima)}">torna al tavolo ${esc(ultima)}</a>` : ''}</div>
-    <div class="box"><h2>Sei alla TV?</h2><a class="b chiaro" href="?tv">Apri il tavolo sulla TV</a></div></div>`;
+    <div class="box"><h2>Sei alla TV?</h2><a class="b chiaro" href="?tv">Apri il tavolo sulla TV</a></div>${altri()}</div>`;
   const i = radice.querySelector('#codice');
   const vai = () => {
     const c = i.value.trim().toUpperCase().replace(/[^A-Z]/g, '');
