@@ -14,6 +14,16 @@ export function cuori(n, tot) {
   return Array.from({ length: tot }, (_, i) => `<svg class="cuore ${i < n ? 'pieno' : ''}" viewBox="0 0 24 22"><path d="M12 21 C-6 9 3 -3 12 5 C21 -3 30 9 12 21Z"/></svg>`).join('');
 }
 
+// chi arriva a partita iniziata entra alla mano dopo: paga la quota e parte con le vite di chi ne ha meno
+export async function arrivi(z) {
+  const S = z.S, m = S.m, vive = m?.ordine ? m.ordine.map((u) => m.vite[u]).filter((v) => v > 0) : [];
+  if (vive.length < 2) return;
+  for (const u of z.presenti().filter((x) => !m.ordine.includes(x))) {
+    m.ordine = [...m.ordine, u]; m.vite[u] = Math.min(...vive);
+    z.paga(u, S.cfg[S.gioco].quota); z.suona('moneta'); z.salva();
+    await z.di('entraTardi', { nome: z.nome(u), k: m.vite[u] === 1 ? 'una vita' : m.vite[u] + ' vite' });
+  }
+}
 async function prepara(z) {
   const S = z.S, c = S.cfg.salta, g = z.presenti();
   for (const u of g) z.paga(u, c.quota);
@@ -245,7 +255,7 @@ function evento(box, e, S) {
 // ------------------------------------------------------------------ telefono
 function tel(S, me) {
   const m = S.m, ch = S.chiedi, tocca = ch && ch.uids.includes(me) && !ch.fatti.includes(me);
-  if (!m || !m.ordine.includes(me)) return { alto: '<div class="avviso">Questa partita è già cominciata: guardi il tavolo e giochi la prossima.</div>', carte: '' };
+  if (!m || !m.ordine.includes(me)) return { alto: '<div class="avviso">Sei arrivato a partita iniziata: entri alla prossima mano.</div>', carte: '' };
   const c = m.carte[me], viva = m.vite[me] > 0, vite = `<div class="tvite">${cuori(m.vite[me], S.cfg.salta.vite)}</div>`;
   if (m.vince) return { alto: m.vince === me ? `<div class="avviso oro">Hai vinto ${euro(S.ultimo.vincite[me])}!</div>` : `<div class="avviso">Vince ${esc(S.giocatori[m.vince].nome)}</div>`, carte: '' };
   if (!viva && !m.persi.includes(me)) return { alto: `${vite}<div class="avviso">Sei fuori! Goditi lo spettacolo sulla TV: restano in ${m.ordine.filter((u) => m.vite[u] > 0).length}.</div>`, carte: '' };
@@ -273,5 +283,5 @@ export default {
   ],
   regole: ['Al tuo turno tieni la carta o la scambi con il vicino, che non può rifiutare.', 'Se il vicino ha il <b>Cavallo</b>, lo scambio salta a quello dopo. Se ha il <b>Re</b>, è bloccato.',
     'L\'ultimo del giro cambia con il mazzo.', 'Si scoprono le carte: la più bassa perde una vita (l\'Asso vale 1) e mette un\'altra <b>quota</b> nel piatto. Vince chi resta.'],
-  prepara, mano, tv, evento, tel,
+  prepara, arrivi, mano, tv, evento, tel,
 };

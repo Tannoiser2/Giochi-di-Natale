@@ -141,10 +141,11 @@ export class VistaTV {
         ${riga('Tempo per decidere', S.cfg.tempo ? S.cfg.tempo + ' secondi' : 'senza limite', 'tempo')}${riga('Ritmo', { 0.75: 'calmo', 1: 'normale', 1.5: 'svelto' }[S.cfg.ritmo], 'ritmo')}
         <div class="riga"><span>Voce</span>${voci.length ? `<select id="voce">${voci.map((v) => `<option ${v.name === voceInUso() ? 'selected' : ''} value="${esc(v.name)}">${esc(v.name.replace(/\s*\(.*$/, ''))}</option>`).join('')}</select>` : '<b>nessuna voce italiana</b>'}<button id="prova">prova</button></div></div></section>
       <section class="p-gioc"><div class="s-tit"><h2>Al tavolo (${n})</h2>${this.finti(nf)}</div>
-        <div class="elenco ${gs.length > 7 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-u="${u}">${g.riposo ? 'rimetti' : 'togli'}</button></div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
+        <div class="elenco ${gs.length > 7 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-s="${u}">${g.riposo ? 'gioca' : 'non gioca'}</button>${g.riposo ? `<button class="to" data-u="${u}">togli</button>` : ''}</div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
       <button class="via" id="via" ${n < G.min ? 'disabled' : ''}>${n < G.min ? `Servono almeno ${G.min} giocatori` : 'Si gioca!'}</button>`;
     box.querySelector('#menu').onclick = () => this.z.apriMenu();
-    box.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => (S.giocatori[b.dataset.u].riposo ? this.z.riposo(b.dataset.u, false) : this.z.togli(b.dataset.u)); });
+    box.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => this.z.togli(b.dataset.u); });
+    box.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => this.z.riposo(b.dataset.s); });
     this.legaFinti(box, nf);
     box.querySelectorAll('[data-k]').forEach((b) => {
       b.onclick = () => {

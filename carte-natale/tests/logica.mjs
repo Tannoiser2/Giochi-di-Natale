@@ -52,6 +52,25 @@ const dormi = (ms) => new Promise((r) => vero(r, ms));
     ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore); ok(visto > 3, 'poche mani ' + visto); ok(!z.S.piatto && Object.values(z.S.conti).reduce((a, b) => a + b, 0) === 0, 'rimborso'); }
   console.log('perlina ok', JSON.stringify(conta));
 }
+{ // Tombola: cartelle, premi, bugie, arrivi in corsa, chi salta il gioco
+  const { cartella, meglio, ridotta } = await import('../js/giochi/tombola.js'), { generatore } = await import('../js/dati.js'), R = generatore(7);
+  for (let i = 0; i < 3000; i++) { const c = cartella(R), t = c.flat(), col = t.map((n) => Math.min(8, Math.floor(n / 10))); ok(c.every((r) => r.length === 5 && new Set(r.map((n) => Math.min(8, Math.floor(n / 10)))).size === 5) && new Set(t).size === 15 && t.every((n) => n > 0 && n < 91) && new Set(col).size === 9 && [0, 1, 2, 3, 4, 5, 6, 7, 8].every((k) => { const v = c.map((r) => r.find((n) => Math.min(8, Math.floor(n / 10)) === k)).filter(Boolean); return v.length < 4 && v.every((x, j) => !j || x > v[j - 1]); }), 'cartella ' + JSON.stringify(c)); }
+  ok(meglio([[[1, 2, 3, 4, 5], [6], [7]]], [1, 2, 7])[0] === 2 && meglio([[[1, 2], [6], [7]]], [1, 2, 7], true)[0] === 3 && ridotta({ premio: 2 }, 100) === 75, 'meglio');
+  const conta = { partite: 0, numeri: 0, bugie: 0, dubbi: 0, veri: 0, tardi: 0, nessuno: 0 };
+  for (const [n, bugie, segna, quota, gira] of [[5, false, false, 50, true], [9, true, true, 50, true], [2, false, false, 50], [6, false, true, 5], [14, false, false, 20], [2, true, false, 50], [7, true, true, 10], [14, true, false, 100]]) {
+    const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = 'tombola'; Object.assign(z.S.cfg.tombola, { bugie, segna, quota, gira: !!gira, passo: 900 }); let mani = 0;
+    z.attendi = async () => { z.controlla(); const S = z.S; ok(Object.values(S.conti).reduce((a, b) => a + b, 0) + S.piatto === 0, 'soldi tombola'); ok(Object.values(S.versato).reduce((a, b) => a + b, 0) === S.piatto, 'versato tombola'); if (S.m?.giro && S.m.usciti.length && S.m.fase === 'gioca') { const k = Object.values(S.m.cart).map((x) => JSON.stringify(x)); ok(new Set(k).size === k.length, 'cartelle doppie'); if (S.m.gira?.q === S.m.usciti.length && globalThis.__g !== S.m.id + '_' + S.m.gira.q) globalThis.__g = S.m.id + '_' + S.m.gira.q; } await dormi(0); };
+    const d0 = z.domanda.bind(z); z.domanda = async (u, t, d, o) => { if (['dubito', 'anche'].includes(t)) o.durata = 1e6; const r = await d0(u, t, d, o); if (t === 'estratto' && u.includes('tardi') && !z.S.m.fila.includes('tardi') && z.S.m.usciti.length > 20) r.tardi = { entra: 2 }; return r; };
+    z.di = async (t) => { const m = z.S.m; if (t === 'tmVia') { if (mani === 1) z.nuovoGiocatore('tardi', { nome: 'Tardi', bot: true }); } if (t === 'tmTardi') conta.tardi++; if (t === 'tmDubita') conta.dubbi++; if (t === 'tmEraVero') conta.veri++; if (t === 'tmNessuno') conta.nessuno++; if (t === 'tmTombola') { conta.numeri += m.usciti.length; conta.partite++; ok(z.S.piatto === 0 && m.premi.every((p) => p.uids.length), 'premi'); } if (t === 'tmBugie') conta.bugie += m.bugie.length; if (t.startsWith('tmInizio') && ++mani > 3) z.interrompi(); };
+    z.inizia(); const t = Date.now(); while (z.inCorso && Date.now() - t < 25000) await dormi(2); ok(!z.inCorso, 'tombola non finisce ' + n); ok(!globalThis.__errore, globalThis.__errore); ok(Object.values(z.S.conti).reduce((a, b) => a + b, 0) === 0 && !z.S.piatto, 'fine tombola'); }
+  ok(conta.dubbi > conta.veri && conta.veri > 0 && conta.tardi, 'dubbi mai provati'); console.log('tombola ok', JSON.stringify(conta));
+  // interrotta a metà, con premi già pagati: tutto torna come prima
+  for (let k = 0; k < 4; k++) { const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(5); z.S.gioco = 'tombola'; Object.assign(z.S.cfg.tombola, { segna: true, bugie: false, passo: 100 }); z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => { if (z.S.m?.premio > k) z.stop = true; }; z.inizia(); while (z.inCorso) await dormi(2); ok(Object.values(z.S.conti).every((x) => x === 0), 'annullata ' + Object.values(z.S.conti)); }
+  // salta e trentuno: chi arriva dopo entra alla mano seguente; chi non vuole giocare resta fuori solo da quel gioco
+  for (const g of ['salta', 'trentuno']) { const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(4); z.S.gioco = g; z.riposo('bot2', true); ok(!z.presenti().includes('bot2'), 'riposo'); let e = 0, k = 0; z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async (t) => { if (t === 'entraTardi') e++; if (!k++) z.nuovoGiocatore('dopo', { nome: 'Dopo', bot: true }); if (z.S.m?.ordine) ok(!z.S.m.ordine.includes('bot2'), 'escluso'); };
+    z.inizia(); while (z.inCorso) await dormi(2); ok(!globalThis.__errore, globalThis.__errore); ok(e === 1 && Object.values(z.S.conti).reduce((a, b) => a + b, 0) === 0 && z.S.conti.dopo !== 0, `arrivo ${g} ${e} ${JSON.stringify(z.S.conti)}`); z.scegliGioco('bestia'); ok(z.presenti().includes('bot2'), 'rientra'); }
+  console.log('arrivi ed esclusi ok'); if (process.argv[2] === 'tombola') process.exit(0);
+}
 { // Trentuno: punteggi, giro dopo la bussata, vite e soldi
   const { punti: P } = await import('../js/giochi/trentuno.js');
   ok(P(['d1a', 'd10a', 'd8a']) === 31 && P(['d1a', 'c10a', 'c9a']) === 20 && P(['d7a', 'd2a', 's6a']) === 9 && P(['d1a', 'c5a', 's4a']) === 11, 'punti 31');
@@ -89,9 +108,9 @@ const dormi = (ms) => new Promise((r) => vero(r, ms));
   console.log('sette e mezzo ok', JSON.stringify(conta));
 }
 // ripresa a metà mano: stessa foto e stesse mosse devono ridare le stesse carte e gli stessi soldi
-for (const [g, mosse] of [['trentuno', 9], ['bestia', 11], ['bestia', 5], ['sette', 8], ['perlina', 5], ['lasvegas', 4]]) for (let prova = 0; prova < 5; prova++) {
+for (const [g, mosse] of [['trentuno', 9], ['bestia', 11], ['bestia', 5], ['sette', 8], ['tombola', 12], ['tombola', 45], ['perlina', 5], ['lasvegas', 4]]) for (let prova = 0; prova < 5; prova++) {
   const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(5); z.S.gioco = g; z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};
-  const stampa = (x) => JSON.stringify([x.S.m.mani, x.S.conti, x.S.piatto, x.S.m.tavolo, x.S.m.br, x.S.m.scarto, x.S.m.banco]);
+  const stampa = (x) => JSON.stringify([x.S.m.mani, x.S.conti, x.S.piatto, x.S.m.tavolo, x.S.m.br, x.S.m.scarto, x.S.m.banco, x.S.m.cart, x.S.m.usciti, x.S.m.vinto]);
   let f, prima, d = z.domanda.bind(z);
   z.domanda = async (...a) => { const l = JSON.parse(mem.cdn_partita).log.length; if (!f && l >= mosse) { f = JSON.parse(mem.cdn_partita); prima = stampa(z); z.stop = true; } return d(...a); };
   z.inizia(); for (let w = 0; w < 4000 && z.inCorso; w++) await dormi(2); ok(f, 'nessuna foto ' + g);

@@ -3,7 +3,7 @@
 import { mescola, euro } from '../dati.js';
 import { esc } from '../comuni.js';
 import { faccia } from '../facce.js';
-import { cuori, elenco } from './salta.js';
+import { cuori, elenco, arrivi } from './salta.js';
 import { img, mazzoDa, disponi, posto, metti, et, volo } from './lasvegas.js';
 import { MANI } from '../voli.js';
 
@@ -208,7 +208,7 @@ function evento(box, e, S) {
 // ------------------------------------------------------------------ telefono: mazzo, scarto e le proprie carte sono i comandi
 function tel(S, me, sel) {
   const m = S.m, ch = S.chiedi, tocca = ch && ch.uids.includes(me) && !ch.fatti.includes(me) ? ch.tipo : '';
-  if (!m || !m.ordine.includes(me)) return { alto: '<div class="avviso">Questa partita è già cominciata: guardi il tavolo e giochi la prossima.</div>', carte: '' };
+  if (!m || !m.ordine.includes(me)) return { alto: '<div class="avviso">Sei arrivato a partita iniziata: entri alla prossima mano.</div>', carte: '' };
   const h = m.mani[me] || [], vite = `<div class="tvite">${cuori(m.vite[me], S.cfg.trentuno.vite)}</div>`, bt = (v, t, cls = '') => `<button class="b ${cls}" data-r='${JSON.stringify(v)}'>${t}</button>`;
   if (m.vince) return { alto: m.vince === me ? `<div class="avviso oro">Hai vinto ${euro(m.totale)}!</div>` : `<div class="avviso">Vince ${esc(S.giocatori[m.vince].nome)}</div>`, carte: '' };
   if (!m.vite[me] && !m.persi.includes(me)) return { alto: `${vite}<div class="avviso">Sei fuori! Goditi lo spettacolo sulla TV.</div>`, carte: '' };
@@ -237,5 +237,5 @@ export default {
   ],
   regole: ['Contano solo le carte dello <b>stesso seme</b>: asso 11, figure 10. Il massimo è 31.', 'Al tuo turno peschi dal mazzo o prendi lo scarto, poi scarti una carta. Oppure <b>bussi</b>.',
     'Quando uno bussa, gli altri giocano ancora fino a tornare a lui. Poi il più basso perde una vita.', 'Chi fa <b>31</b> scopre subito: perdono una vita tutti gli altri. Vince chi resta.'],
-  prepara, mano, tv, lato, evento, tel,
+  prepara, arrivi, mano, tv, lato, evento, tel,
 };

@@ -134,7 +134,14 @@ export class Mazziere {
     if (S.conti[uid]) { S.giocatori[uid].riposo = true; } else { delete S.giocatori[uid]; delete S.conti[uid]; this.rete.remove(`${this.p}/giocatori/${uid}`); }
     this.dopoGiocatori();
   }
-  riposo(uid, v = !this.S.giocatori[uid]?.riposo) { const g = this.S.giocatori[uid]; if (g) { g.riposo = v; this.dopoGiocatori(); } }
+  // riposo: 'gioco' = salta solo questo gioco (rientra da solo quando se ne sceglie un altro), true = se n'è andato
+  riposo(uid, v = !this.S.giocatori[uid]?.riposo) {
+    const g = this.S.giocatori[uid], ch = this.S.chiedi;
+    if (!g) return;
+    g.riposo = v ? 'gioco' : false;
+    if (v && ch?.tipo === 'pronto') this.risposte?.(uid, ch.id, 1);
+    this.dopoGiocatori();
+  }
   // Giocatori finti per le prove. Prima di farli sedere si mettono da parte i conti veri della serata:
   // quando se ne va l'ultimo finto tornano quelli, e le partite di prova non contano.
   finti() { return this.ordine().filter((u) => this.S.giocatori[u].bot); }
@@ -200,8 +207,9 @@ export class Mazziere {
     this.salva();
   }
   // Chiede qualcosa a uno o più giocatori e aspetta le risposte.
+  // Con durata (ms) la domanda è una finestra a tempo: chi non risponde resta fuori, e basta(risposte) la chiude prima.
   // valida(uid, v) torna la risposta ripulita oppure undefined; predef(uid) è la mossa di chi non risponde.
-  async domanda(uids, tipo, dati, { valida, predef, bot, umani = false } = {}) {
+  async domanda(uids, tipo, dati, { valida, predef, bot, umani = false, durata = 0, basta } = {}) {
     this.controlla();
     if (this.replay.length) { const r = this.replay.shift(); this.log.push(r); if (!this.replay.length) this.salva(); return r; }
     const S = this.S, out = {};
@@ -227,9 +235,11 @@ export class Mazziere {
     while (uids.some((u) => !(u in out))) {
       await new Promise((r) => setTimeout(r, 40));
       this.controlla();
+      if (basta?.(out)) break;
       const ora = Date.now();
       if (!S.pausa) passati += (ora - prima) * ACCEL;
       prima = ora;
+      if (durata) { if (passati > durata || this.avanti) { this.avanti = false; break; } continue; }
       if (!chiacchiera && !umani && uids.length === 1 && passati > 11000) { chiacchiera = true; this.di('chiacchiere', { nome: this.nome(uids[0]) }); }
       if (!sveglia && !umani && passati > (limite ? limite * 0.6 : 25000)) {
         sveglia = true;
@@ -260,7 +270,7 @@ export class Mazziere {
   salvaCfg() { try { localStorage.setItem('cdn_cfg', JSON.stringify({ gioco: this.S.gioco, cfg: this.S.cfg })); } catch (e) { /* ok */ } }
   cfg(k, v) { this.S.cfg[k] = v; this.salvaCfg(); this.dopoCfg(); }
   cfgGioco(k, v) { this.S.cfg[this.S.gioco][k] = v; this.salvaCfg(); this.dopoCfg(); }
-  scegliGioco(id) { if (this.S.fase !== 'gioco' && GIOCO[id]) { this.S.gioco = id; this.S.menu = false; this.salvaCfg(); this.dopoCfg(); this.zittisci(); this.di('scelto_' + id); } }
+  scegliGioco(id) { if (this.S.fase !== 'gioco' && GIOCO[id]) { if (id !== this.S.gioco) for (const g of Object.values(this.S.giocatori)) if (g.riposo === 'gioco') g.riposo = false; this.S.gioco = id; this.S.menu = false; this.salvaCfg(); this.dopoCfg(); this.zittisci(); this.di('scelto_' + id); } }
   apriMenu() { if (this.S.fase !== 'gioco') { this.S.menu = true; this.S.ultimo = null; this.dopoCfg(); this.zittisci(); this.di('menu'); } }
   dopoCfg() { if (this.S.fase !== 'gioco') this.fotografa(); this.salva(); }
   pausa(v = !this.S.pausa) { this.S.pausa = v; if (v) this.zittisci(); this.salva(); }
@@ -281,7 +291,7 @@ export class Mazziere {
       if (!ripresa) await G.prepara(this);
       let ancora = true, prima = ripresa;
       while (ancora) {
-        if (!prima) { this.seme = Math.floor(Math.random() * 2 ** 32); this.fotografa(); }
+        if (!prima) { await G.arrivi?.(this); this.seme = Math.floor(Math.random() * 2 ** 32); this.fotografa(); }
         prima = false;
         this.rnd = generatore(this.seme);
         ancora = await G.mano(this);

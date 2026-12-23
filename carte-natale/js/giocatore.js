@@ -102,6 +102,7 @@ export class Telefono {
   }
   tocco(e) {
     if (e.target.closest('#facciaIo')) { this.cambiaFaccia(); return; }
+    if (this.S?.fase === 'gioco' && GIOCO[this.S.gioco].tocco?.(e, this.S, this.me)) { suona('tick'); this.disegna(); return; }
     const s = e.target.closest('[data-sel]'), r = e.target.closest('[data-r]'), rip = e.target.closest('[data-riposo]');
     if (s && this.S.chiedi) { const i = JSON.parse(s.dataset.sel); this.sel = { id: this.S.chiedi.id, i: this.sel.id === this.S.chiedi.id && this.sel.i === i ? undefined : i }; suona('tick'); this.disegna(); }
     if (r && this.S.chiedi && this.inviata !== this.S.chiedi.id) {
@@ -120,7 +121,7 @@ export class Telefono {
     this.S = S;
     if (!S.giocatori[this.me]) { if (prima?.giocatori[this.me]) { location.reload(); return; } this.r.querySelector('#alto').innerHTML = `<div class="avviso">${Object.keys(S.giocatori).length >= 16 ? 'Il tavolo è pieno.' : 'Mi siedo al tavolo...'}</div>`; return; }
     const ch = S.chiedi, tocca = ch && ch.uids.includes(this.me) && !ch.fatti.includes(this.me);
-    if (tocca && this.suonata !== ch.id && ch.tipo !== 'pronto') { this.suonata = ch.id; suona('turno'); try { navigator.vibrate?.(120); } catch (e) { /* ok */ } }
+    if (tocca && this.suonata !== ch.id && ch.tipo !== 'pronto' && !ch.muto) { this.suonata = ch.id; suona('turno'); try { navigator.vibrate?.(120); } catch (e) { /* ok */ } }
     if (this.visto !== null) for (const e of S.ev) if (e.n > this.visto && e.tipo === 'vince' && e.uids.includes(this.me)) { suona('fanfara'); coriandoli(3500, 110); }
     this.visto = S.evn;
     this.disegna();
@@ -134,13 +135,19 @@ export class Telefono {
     metti('contoIo', `<small>i tuoi conti</small>${euroSegno(S.conti[this.me] || 0)}`);
     metti('detto', esc(S.mazziere.testo));
     let v;
-    if (S.fase === 'gioco' && S.m) v = GIOCO[S.gioco].tel(S, this.me, this.sel);
+    const N = GIOCO[S.gioco].nome, salto = `<button class="b ${io.riposo ? 'oro' : 'chiaro'} basso" data-riposo="${io.riposo ? 0 : 1}">${io.riposo ? 'Torno a giocare' : `Non gioco a ${N}`}</button>`;
+    if (S.fase === 'gioco' && S.m) {
+      v = GIOCO[S.gioco].tel(S, this.me, this.sel);
+      const dentro = (S.m.ordine || S.m.fila || []).includes(this.me);
+      if (io.riposo && !dentro) v = { alto: `<div class="avviso">Non giochi a ${N}.<small>Guarda la TV: puoi rientrare quando vuoi</small></div>`, carte: '', sotto: salto };
+      else if (!dentro || S.chiedi?.tipo === 'pronto') v = { ...v, sotto: (v.sotto || '') + salto };
+    }
     else {
       const G = GIOCO[S.gioco], w = S.ultimo?.vincite[this.me];
       const copertine = `<div class="cop-tel">${GIOCHI.map((g) => `<img src="${g.copertina}" alt="${g.nome}">`).join('')}</div>`;
-      v = { alto: `${w ? `<div class="avviso oro">Hai vinto ${euro(w)}!</div>` : ''}<div class="avviso">${io.riposo ? 'Sei a riposo: non giochi le prossime partite.' : S.menu ? 'Sei al tavolo! Sulla TV si sceglie il gioco.' : 'Sei al tavolo! Quando siete tutti, si parte dalla TV.'}</div>`,
+      v = { alto: `${w ? `<div class="avviso oro">Hai vinto ${euro(w)}!</div>` : ''}<div class="avviso">${io.riposo ? `Non giochi a ${N}.` : S.menu ? 'Sei al tavolo! Sulla TV si sceglie il gioco.' : 'Sei al tavolo! Quando siete tutti, si parte dalla TV.'}</div>`,
         carte: S.menu ? copertine : `<div class="reg"><h2>${G.nome}</h2><ul>${G.regole.map((r) => `<li>${r}</li>`).join('')}</ul></div>`,
-        sotto: `<button class="b ${io.riposo ? 'oro' : 'chiaro'}" data-riposo="${io.riposo ? 0 : 1}">${io.riposo ? 'Torno a giocare' : 'Questa la salto'}</button>` };
+        sotto: S.menu ? '' : salto };
     }
     if (S.pausa) v = { ...v, alto: '<div class="avviso oro">In pausa</div>' };
     metti('alto', v.alto); metti('carte', v.carte || ''); metti('sotto', v.sotto || '');
