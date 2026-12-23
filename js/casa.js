@@ -1,4 +1,5 @@
 // Pagina principale dei Giochi di Natale: si sceglie il gioco, si apre o si riprende il tavolo, oppure si entra col codice dal telefono.
+import { ingrandisci } from './avvio.js';
 import { telecomando } from './telecomando.js';
 import { qrSvg } from '../carte-natale/js/comuni.js';
 import { GIOCHI } from '../carte-natale/js/giochi/elenco.js';
@@ -85,11 +86,48 @@ function comandi() {
   if (a) a.onclick = () => { colCodice = true; comandi(); };
 }
 function vai(g, come) {
-  if (g.fuori) { try { localStorage.setItem('gdn_ultimo', g.id); } catch (e) { /* ok */ } location.href = g.fuori; return; }
-  const T = tavoli[g.dove], id = come === 'riprendi' && T.inCorso && T.gioco ? T.gioco : g.id, extra = ['bot', 'veloce'].map((k) => (q.get(k) ? `&${k}=${q.get(k)}` : '')).join('');
   try { localStorage.setItem('gdn_ultimo', g.id); } catch (e) { /* ok */ }
-  location.href = `${g.dove}/?tv${g.dove === 'carte-natale' ? `&gioco=${id}` : ''}&apri=${come}${locale}${extra}`;
+  if (g.fuori) { dentro(g.fuori, g.id); return; }
+  const T = tavoli[g.dove], id = come === 'riprendi' && T.inCorso && T.gioco ? T.gioco : g.id, extra = ['bot', 'veloce'].map((k) => (q.get(k) ? `&${k}=${q.get(k)}` : '')).join('');
+  dentro(`${g.dove}/?tv${g.dove === 'carte-natale' ? `&gioco=${id}` : ''}&apri=${come}${locale}${extra}`, g.id);
 }
+// ---- il gioco si apre in un riquadro grande come lo schermo: cambiando pagina il browser chiuderebbe lo schermo intero
+let quadro = null;
+function dentro(url, id, ripreso = false) {
+  quadro?.remove();
+  quadro = document.createElement('div');
+  quadro.className = 'quadro';
+  quadro.innerHTML = '<p>Apro il gioco...</p><iframe title="gioco" allow="autoplay; fullscreen; screen-wake-lock"></iframe>';
+  const f = quadro.querySelector('iframe'), fuori = url.startsWith('../');
+  document.body.appendChild(quadro);
+  f.src = url;
+  f.onload = () => { try { f.contentWindow.focus(); if (fuori) esci(f.contentWindow, id); } catch (e) { /* ok */ } };
+  app.inert = true;
+  if (!ripreso) { ingrandisci(); history.pushState({ vai: url.replace('apri=nuovo', 'apri=riprendi').replace(/&bot=\d+/, ''), id }, ''); }
+}
+function chiudi(id) {
+  if (!quadro) return;
+  try { quadro.querySelector('iframe').contentWindow.speechSynthesis?.cancel(); } catch (e) { /* ok */ }
+  quadro.remove(); quadro = null; app.inert = false;
+  const n = TUTTI.findIndex((g) => g.id === id); if (n >= 0) ora = n;
+  colCodice = false; posa(); cercaTavoli();
+  if (history.state?.vai) history.back();
+}
+// Febbre da Cavallo non ha un suo «Cambia gioco»: toccando lo schermo il pulsante compare per qualche secondo
+function esci(w, id) {
+  const b = document.createElement('button'); b.className = 'esci'; b.textContent = 'Cambia gioco';
+  quadro.appendChild(b);
+  let t = 0;
+  const mostra = () => { b.classList.add('vis'); clearTimeout(t); t = setTimeout(() => { b.classList.remove('vis'); b.textContent = 'Cambia gioco'; delete b.dataset.si; }, 4000); };
+  for (const e of ['pointerdown', 'pointermove', 'keydown']) w.addEventListener(e, mostra, true);
+  b.onclick = () => { if (b.dataset.si) chiudi(id); else { b.dataset.si = 1; mostra(); b.textContent = 'Sicuro? La corsa si chiude'; } };
+  // lo schermo intero lo tiene già la pagina principale: se lo prendesse il gioco, chiudendolo si perderebbe
+  w.Element.prototype.requestFullscreen = w.Element.prototype.webkitRequestFullscreen = () => Promise.resolve();
+  mostra();
+}
+window.giochiDiNatale = { chiudi };
+addEventListener('popstate', () => { if (quadro && !history.state?.vai) chiudi(TUTTI[ora].id); });
+addEventListener('keydown', () => { if (quadro && document.activeElement?.className !== 'esci') quadro.querySelector('iframe').contentWindow.focus(); });
 const apri = () => { const g = TUTTI[ora]; vai(g, tavoli[g.dove] ? 'riprendi' : 'nuovo'); };
 function posa(tira = 0) {
   const L = cop[0].offsetWidth, posti = cop.map(() => 0);
@@ -120,3 +158,5 @@ addEventListener('pageshow', () => { app.querySelector('#entra').disabled = fals
 posa(); cercaTavoli();
 // un vecchio collegamento con il codice (?s=ABCD) porta al gioco giusto
 if (q.get('s')) { campo.value = q.get('s').toUpperCase().slice(0, 4); invia(); }
+// la pagina si è ricaricata con un gioco aperto: si rientra subito
+else if (history.state?.vai) { const n = TUTTI.findIndex((g) => g.id === history.state.id); if (n >= 0) { ora = n; posa(); } dentro(history.state.vai, history.state.id, true); }

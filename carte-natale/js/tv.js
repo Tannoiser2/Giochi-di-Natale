@@ -1,4 +1,5 @@
 // Schermo della TV: il mazziere, la sala d'attesa, i conti della serata. Il tavolo lo disegna il gioco in corso.
+import { schermoIntero, tornaACasa } from '../../js/avvio.js';
 import { euro, euroSegno, pareggia } from './dati.js';
 import { el, esc, qrSvg, coriandoli } from './comuni.js';
 import { setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso, parla, zitto } from './suoni.js';
@@ -71,7 +72,7 @@ export class VistaTV {
       }
       b('Conti', () => this.conti());
       b(S.cfg.voce ? 'Voce: sì' : 'Voce: no', () => { const v = !this.S.cfg.voce; this.z.cfg('voce', v); setVoce(v); if (!v) zitto(); });
-      b('Schermo intero', () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); });
+      b('Schermo intero', schermoIntero);
     });
   }
 
@@ -87,7 +88,7 @@ export class VistaTV {
   finti(nf) { return `<div class="finti"><span>Finti per prova</span><button data-f="-1">meno</button><b>${nf}</b><button data-f="1">più</button></div>`; }
   legaFinti(box, nf) { box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => this.z.impostaFinti(nf + Number(b.dataset.f)); }); }
 
-  casa() { const r = new URLSearchParams(location.search).get('rete'); location.href = `../?gioco=${this.S.gioco}${r ? '&rete=' + r : ''}`; }
+  casa() { tornaACasa(this.S.gioco); }
   pagina(S, box, voci) {
     const { gs, n, nf } = this.gente(S), G = GIOCO[S.gioco], c = S.cfg[S.gioco];
     const riga = (t, v, k) => `<div class="riga"><span>${t}</span><button data-k="${k}" data-d="-1">meno</button><b>${v}</b><button data-k="${k}" data-d="1">più</button></div>`;

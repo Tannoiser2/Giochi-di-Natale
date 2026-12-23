@@ -25,3 +25,5 @@ Si gioca qui: **https://tannoiser2.github.io/Giochi-di-Natale/**
 
 ## Pubblicazione
 Il workflow `Pubblica` parte a mano (Actions, Pubblica, Run workflow) oppure con un commit che contiene `[pubblica]`.
+
+**Schermo intero.** La pagina principale non si lascia mai: i giochi si aprono in un riquadro sopra di lei (`dentro()` in `js/casa.js`), perché cambiando pagina il browser uscirebbe dallo schermo intero. «Cambia gioco» chiude il riquadro (`tornaACasa()` in `js/avvio.js`); il tavolo resta aperto.

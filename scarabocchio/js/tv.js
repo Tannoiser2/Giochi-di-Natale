@@ -1,4 +1,5 @@
 // Lo schermo della TV.
+import { tornaACasa } from '../../js/avvio.js';
 import { coriandoli, el, esc, qrSvg } from './comuni.js';
 import { anima, quadro } from './tela.js';
 
@@ -8,11 +9,12 @@ export class Vista {
     this.r = r;
     r.innerHTML = `<div class="tv"><div class="scena"><div id="campo"></div>
       <div class="oste"><div class="fumetto" id="fumetto"></div><img id="posa" src="avatar/saluta.webp" alt=""></div>
-      <div class="comandi"><span id="codice"></span><button id="bPausa">Pausa</button><button id="bAvanti">Avanti</button><button id="bVoce">Voce</button></div>
+      <div class="comandi"><span id="codice"></span><button id="bPausa">Pausa</button><button id="bAvanti">Avanti</button><button id="bVoce">Voce</button><button id="menu">Cambia gioco</button></div>
       <div class="inpausa" id="inpausa">Pausa</div></div></div>`;
     this.campo = r.querySelector('#campo');
     r.querySelector('#bPausa').onclick = () => this.g.pausa();
     r.querySelector('#bAvanti').onclick = () => this.g.avanti();
+    r.querySelector('#menu').onclick = () => tornaACasa('scarabocchio');
     r.querySelector('#bVoce').onclick = () => this.g.regola('voce', !this.g.S.cfg.voce);
     addEventListener('resize', () => this.scala()); this.scala();
   }

@@ -1,4 +1,5 @@
 // Schermo della TV: il banditore, il palco con le carte, i giocatori, le animazioni.
+import { intero, schermoIntero, tornaACasa } from '../../js/avvio.js';
 import { CARTA, euro, img, conArticolo } from './dati.js';
 import { el, esc, carta, cartaGirevole, sacco, coriandoli, qrSvg, vola, toast } from './comuni.js';
 import { suona, setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso, parla, zitto } from './suoni.js';
@@ -121,7 +122,7 @@ export class VistaTV {
   }
 
   comandi(S) {
-    const k = [S.fase, S.pausa, S.cfg.voce, !!document.fullscreenElement].join();
+    const k = [S.fase, S.pausa, S.cfg.voce, intero()].join();
     if (this.chiavi.comandi === k) return;
     this.chiavi.comandi = k;
     const c = this.$('comandi');
@@ -132,11 +133,8 @@ export class VistaTV {
       btn('Avanti', () => this.b.saltaAvanti());
     }
     btn(S.cfg.voce ? 'Voce: sì' : 'Voce: no', () => { const v = !this.b.S.cfg.voce; this.b.cfg('voce', v); setVoce(v); });
-    btn('Schermo intero', () => {
-      const d = document.documentElement;
-      if (document.fullscreenElement) document.exitFullscreen?.();
-      else (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d);
-    });
+    btn('Schermo intero', schermoIntero);
+    if (S.fase === 'attesa' || S.fase === 'fine') { btn('Cambia gioco', () => tornaACasa('mercante')); c.lastChild.id = 'menu'; }
   }
 
   codiceMini(S) {
