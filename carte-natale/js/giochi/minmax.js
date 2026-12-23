@@ -1,6 +1,7 @@
 // MINIMO E MASSIMO - cinque carte (una coperta), puntate, un cambio e la dichiarazione finale.
 import { mescola, dividi, euro } from '../dati.js';
 import { esc } from '../comuni.js';
+import { faccia } from '../facce.js';
 import { elenco } from './salta.js';
 
 // carta: seme + numero + mazzo ('c12a'); jolly 'j1a'
@@ -273,7 +274,7 @@ function tv(box, S, ch) {
     const cq = h.prime ? h.prime.map(() => mini(null)).join('') : `${D ? mini(h.coperta, 'era') : h.coperta ? mini(null) : ''}${h.scoperte.map((c) => mini(c)).join('')}`;
     const pronta = S.chiedi && S.chiedi.uids.length > 1 && S.chiedi.tipo !== 'pronto' && S.chiedi.fatti.includes(u);
     const st = v ? `<em class="v">+${euro(v)}</em>` : fuori ? '<em class="f">lascia</em>' : D ? `<em class="${D.d}">${D.d === 'min' ? 'MINIMO' : 'MASSIMO'} ${D.p}</em>` : pronta ? '<em class="ok">fatto</em>' : m.detto[u] ? `<em>${esc(m.detto[u])}</em>` : h.scoperte.length ? `<em class="vis">in vista ${[...new Set([punti(h.scoperte, 'min'), punti(h.scoperte, 'max')])].join('-')}</em>` : '';
-    const cls = `mm-g ${fuori ? 'fuori' : ''} ${m.chi === u ? 'turno' : ''} ${v ? 'vince' : ''}`, html = `<div class="mm-n"><span class="pallino"></span><b>${esc(S.giocatori[u].nome)}</b>${m.primo === u ? '<i class="mano">di mano</i>' : ''}${st}</div><div class="mm-c">${cq}</div>`;
+    const cls = `mm-g ${fuori ? 'fuori' : ''} ${m.chi === u ? 'turno' : ''} ${v ? 'vince' : ''}`, html = `<div class="mm-n">${faccia(S.giocatori[u].av, v ? 'felice' : fuori || m.esito ? 'triste' : 'normale')}<b>${esc(S.giocatori[u].nome)}</b>${m.primo === u ? '<i class="mano">di mano</i>' : ''}${st}</div><div class="mm-c">${cq}</div>`;
     const e = box.querySelector(`.mm-g[data-uid="${u}"]`);
     if (e.className !== cls) e.className = cls;
     if (ch.h[u] !== html) { ch.h[u] = html; e.innerHTML = html; }

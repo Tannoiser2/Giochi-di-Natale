@@ -3,6 +3,7 @@ import { RADICE } from './rete.js';
 import { euro, euroSegno } from './dati.js';
 import { esc, coriandoli, schermoAcceso } from './comuni.js';
 import { suona, sbloccaAudio } from './suoni.js';
+import { faccia, IDFACCE } from './facce.js';
 import { GIOCO } from './giochi/elenco.js';
 
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ok */ } } };
@@ -18,15 +19,22 @@ export class Telefono {
     if (io?.nome) this.entra(); else this.chiediNome();
     this.rete.onConnessione = (ok) => document.body.classList.toggle('scollegato', !ok);
   }
-  chiediNome() {
+  // le facce tra cui scegliere; quelle già prese da altri sono spente
+  scelta(mia, prese) { return `<div class="facce">${IDFACCE.map((f) => `<button data-faccia="${f}" class="${f === mia ? 'sel' : ''}" ${prese.includes(f) ? 'disabled' : ''}>${faccia(f)}</button>`).join('')}</div>`; }
+  async chiediNome() {
+    let prese = [];
+    try { prese = Object.entries(JSON.parse(await this.rete.get(`${this.p}/stato`)).giocatori).filter(([u, g]) => u !== this.me && !g.bot).map(([, g]) => g.av); } catch (e) { /* ok */ }
+    let av = mem.get('cdn_faccia');
+    if (!IDFACCE.includes(av) || prese.includes(av)) av = IDFACCE.filter((f) => !prese.includes(f) && f !== 'stefano').sort(() => Math.random() - 0.5)[0] || IDFACCE[0];
     this.r.innerHTML = `<div class="ben"><h1>Carte di Natale</h1><div class="sottotitolo">tavolo ${esc(this.codice)}</div><div class="box"><h2>Come ti chiami?</h2>
-      <input id="nome" maxlength="14" autocomplete="nickname" placeholder="Il tuo nome" value="${esc(mem.get('cdn_nome') || mem.get('mif_nome') || '')}"><button class="b oro" id="entra">Siediti al tavolo</button></div></div>`;
+      <input id="nome" maxlength="14" autocomplete="nickname" placeholder="Il tuo nome" value="${esc(mem.get('cdn_nome') || mem.get('mif_nome') || '')}"><h2>Scegli la tua faccia</h2>${this.scelta(av, prese)}<button class="b oro" id="entra">Siediti al tavolo</button></div></div>`;
+    this.r.querySelectorAll('[data-faccia]').forEach((b) => { b.onclick = () => { av = b.dataset.faccia; this.r.querySelectorAll('[data-faccia]').forEach((x) => x.classList.toggle('sel', x === b)); }; });
     const i = this.r.querySelector('#nome');
     const vai = async () => {
       const n = i.value.trim().slice(0, 14);
       if (!n) { i.focus(); return; }
-      sbloccaAudio(); schermoAcceso(); mem.set('cdn_nome', n);
-      await this.rete.set(`${this.p}/giocatori/${this.me}`, { nome: n, t: Date.now() });
+      sbloccaAudio(); schermoAcceso(); mem.set('cdn_nome', n); mem.set('cdn_faccia', av);
+      await this.rete.set(`${this.p}/giocatori/${this.me}`, { nome: n, av, t: Date.now() });
       this.entra();
     };
     this.r.querySelector('#entra').onclick = vai;
@@ -34,7 +42,7 @@ export class Telefono {
   }
   entra() {
     mem.set('cdn_ultima', this.codice);
-    this.r.innerHTML = `<div class="tel"><header class="testa"><b id="nomeIo"></b><span id="piattoIo"></span><span id="contoIo"></span></header>
+    this.r.innerHTML = `<div class="tel"><header class="testa"><div id="facciaIo"></div><b id="nomeIo"></b><span id="piattoIo"></span><span id="contoIo"></span></header>
       <div class="detto" id="detto"></div><section class="alto" id="alto"></section><section class="carte" id="carte"></section><section class="sotto" id="sotto"></section>
       <div class="avv-rete">Connessione persa... riprovo</div></div>`;
     this.r.addEventListener('click', (e) => this.tocco(e));
@@ -68,6 +76,7 @@ export class Telefono {
   disegna() {
     const S = this.S, io = S.giocatori[this.me], q = (i) => this.r.querySelector('#' + i), metti = (i, h) => { const e = q(i); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };
     document.documentElement.style.setProperty('--mio', io.colore);
+    metti('facciaIo', faccia(io.av));
     metti('nomeIo', esc(io.nome));
     metti('piattoIo', S.fase === 'gioco' && S.piatto ? `<small>piatto</small>${euro(S.piatto)}` : '');
     metti('contoIo', `<small>i tuoi conti</small>${euroSegno(S.conti[this.me] || 0)}`);

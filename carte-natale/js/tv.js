@@ -2,6 +2,7 @@
 import { euro, euroSegno, pareggia } from './dati.js';
 import { el, esc, qrSvg, coriandoli } from './comuni.js';
 import { setVoce, sbloccaAudio, sbloccaVoce, elencoVoci, impostaVoce, voceInUso, parla, zitto } from './suoni.js';
+import { faccia } from './facce.js';
 import { GIOCHI, GIOCO } from './giochi/elenco.js';
 
 const ANIMATE = ['parla', 'attesa', 'indica', 'carta', 'soldi', 'saluta', 'sorpreso', 'ride', 'pensa', 'occhiolino', 'tensione', 'rullo', 'festeggia', 'triste', 'wow', 'trofeo', 'sussurra', 'applaude'];
@@ -78,7 +79,7 @@ export class VistaTV {
       const riga = (t, v, k) => `<div class="riga"><span>${t}</span><button data-k="${k}" data-d="-1">meno</button><b>${v}</b><button data-k="${k}" data-d="1">più</button></div>`;
       const ult = S.ultimo ? `<div class="ultimo">Ultima partita: ${Object.entries(S.ultimo.vincite).map(([u, v]) => `<b>${esc(S.giocatori[u]?.nome || '')}</b> ${euro(v)}`).join(', ')}</div>` : '';
       box.innerHTML = `<section class="s-gioc"><div class="s-qr"><div class="qr">${qrSvg(this.link(S))}</div><div><small>Inquadra e siediti</small><b class="cod">${S.codice}</b><span class="url">${esc(this.link(S).replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</span></div></div>
-          <div class="s-tit"><h2>Al tavolo (${n})</h2><div class="finti"><span>Finti per prova</span><button data-f="-1">meno</button><b>${nf}</b><button data-f="1">più</button></div></div><div class="elenco ${gs.length > 8 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}"><span class="pallino"></span><b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-u="${u}">${g.riposo ? 'rimetti' : 'togli'}</button></div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
+          <div class="s-tit"><h2>Al tavolo (${n})</h2><div class="finti"><span>Finti per prova</span><button data-f="-1">meno</button><b>${nf}</b><button data-f="1">più</button></div></div><div class="elenco ${gs.length > 8 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-u="${u}">${g.riposo ? 'rimetti' : 'togli'}</button></div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
         <section class="s-gioco"><div class="scelta">${GIOCHI.map((g) => `<button class="gio ${g.id === S.gioco ? 'sel' : ''}" data-g="${g.id}"><span class="cop"><img src="${g.copertina[0]}" alt=""><img src="${g.copertina[1]}" alt=""></span><b>${g.nome}</b><small>${g.breve}</small></button>`).join('')}</div>
           <ul class="regole">${G.regole.map((r) => `<li>${r}</li>`).join('')}</ul>
           <div class="opz">${G.opzioni.map((o) => riga(o.t, o.f(c[o.k]), 'g:' + o.k)).join('')}
@@ -118,7 +119,7 @@ export class VistaTV {
     if (!this.contiAperti) return;
     const gs = Object.entries(S.giocatori).sort((a, b) => S.conti[b[0]] - S.conti[a[0]]), et = (u) => `<b class="et" style="--c:${S.giocatori[u]?.colore}">${esc(S.giocatori[u]?.nome || '')}</b>`;
     const pg = S.piatto ? null : pareggia(S.conti);
-    box.innerHTML = `<h2>${S.contiVeri ? 'Conti di prova' : 'I conti della serata'}</h2>${S.contiVeri ? '<p class="nota">Ci sono giocatori finti: quando li togli, tornano i conti veri della serata.</p>' : ''}<div class="due-col"><div class="tab ${gs.length > 8 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div style="--c:${g.colore}"><span class="pallino"></span><b>${esc(g.nome)}</b><em class="${S.conti[u] >= 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em></div>`).join('') || 'Ancora nessuno al tavolo.'}</div>
+    box.innerHTML = `<h2>${S.contiVeri ? 'Conti di prova' : 'I conti della serata'}</h2>${S.contiVeri ? '<p class="nota">Ci sono giocatori finti: quando li togli, tornano i conti veri della serata.</p>' : ''}<div class="due-col"><div class="tab ${gs.length > 8 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b><em class="${S.conti[u] >= 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em></div>`).join('') || 'Ancora nessuno al tavolo.'}</div>
       <div class="chi"><h3>Per pareggiare</h3>${pg ? pg.map((x) => `<p>${et(x.da)} dà <b>${euro(x.v)}</b> a ${et(x.a)}</p>`).join('') || '<p>Siete tutti pari.</p>' : `<p>C'è una partita in corso con ${euro(S.piatto)} nel piatto: i conti si chiudono alla fine.</p>`}</div></div><button class="via" id="chiudi">Chiudi</button>`;
     box.querySelector('#chiudi').onclick = () => this.conti();
   }

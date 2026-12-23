@@ -2,11 +2,13 @@
 // Un gioco (js/giochi/*.js) descrive solo le sue regole usando domanda(), di(), evento(), paga() e incassa().
 import { RADICE, nuovoCodice } from './rete.js';
 import { ACCEL, COLORI, MAX_GIOCATORI, euro, euroParlato, generatore, caso } from './dati.js';
+import { IDFACCE } from './facce.js';
 import { FRASI } from './frasi.js';
 import { GIOCHI, GIOCO } from './giochi/elenco.js';
 import { parla, zitto, suona } from './suoni.js';
 
 const SALVA = 'cdn_partita';
+const FACCE_FINTI = ['nonna', 'zio', 'zia', 'nonno', 'bimbo', 'ragazza', 'mamma', 'papa', 'bimba', 'ragazzo', 'gatto', 'elfo', 'renna', 'babbo', 'pupazzo', 'cane'];
 const FINTI = ['Nonna Pina', 'Zio Gino', 'Zia Carla', 'Nonno Beppe', 'Cugino Leo', 'Marta', 'Zia Rosa', 'Tonino', 'Lucia', 'Nando', 'Ada', 'Ciro', 'Gina', 'Ugo', 'Pia', 'Remo'];
 class Interrotto extends Error {}
 
@@ -87,14 +89,19 @@ export class Mazziere {
     if (!g?.nome) return;
     const nome = String(g.nome).trim().slice(0, 14) || 'Ospite';
     const unico = () => { const usati = Object.entries(S.giocatori).filter(([u]) => u !== uid).map(([, x]) => x.nome.toLowerCase()); let n = nome; for (let i = 2; usati.includes(n.toLowerCase()); i++) n = `${nome} ${i}`; return n; };
+    // la faccia chiesta se è libera, altrimenti la prima che avanza
+    const libera = (f) => IDFACCE.includes(f) && !Object.entries(S.giocatori).some(([u, x]) => u !== uid && x.av === f && (g.bot || !x.bot));
+    const scegli = () => (libera(g.av) ? g.av : IDFACCE.find(libera) || IDFACCE[0]);
     if (S.giocatori[uid]) {
+      if (g.av && S.giocatori[uid].av !== g.av && libera(g.av)) { S.giocatori[uid].av = g.av; this.dopoGiocatori(); }
       if (S.giocatori[uid].chiesto !== nome) { Object.assign(S.giocatori[uid], { nome: unico(), chiesto: nome }); this.dopoGiocatori(); }
       return;
     }
     // a tavolo pieno un ospite vero prende il posto di un finto
     if (Object.keys(S.giocatori).length >= MAX_GIOCATORI) { const f = this.finti().length; if (!g.bot && f && S.fase !== 'gioco') this.impostaFinti(f - 1); else return; }
     const usati = Object.values(S.giocatori).map((x) => x.colore);
-    S.giocatori[uid] = { nome: unico(), chiesto: nome, colore: COLORI.find((c) => !usati.includes(c)) || COLORI[0], ord: Math.max(-1, ...Object.values(S.giocatori).map((x) => x.ord)) + 1, bot: !!g.bot };
+    S.giocatori[uid] = { nome: unico(), chiesto: nome, av: scegli(), colore: COLORI.find((c) => !usati.includes(c)) || COLORI[0], ord: Math.max(-1, ...Object.values(S.giocatori).map((x) => x.ord)) + 1, bot: !!g.bot };
+    if (!g.bot) for (const [u, x] of Object.entries(S.giocatori)) if (x.bot && x.av === S.giocatori[uid].av) x.av = IDFACCE.find((f) => !Object.values(S.giocatori).some((y) => y.av === f)) || x.av;
     S.conti[uid] ??= 0;
     this.dopoGiocatori();
     if (!g.bot) this.di('arrivo', { nome: S.giocatori[uid].nome });
@@ -132,7 +139,7 @@ export class Mazziere {
     n = Math.max(0, Math.min(MAX_GIOCATORI - veri, n));
     if (n && !ci.length) S.contiVeri = { ...S.conti };
     for (const u of ci.slice(n)) { delete S.giocatori[u]; delete S.conti[u]; }
-    for (let i = 1, k = ci.length; k < n; i++) if (!S.giocatori['bot' + i]) { this.nuovoGiocatore('bot' + i, { nome: FINTI[i - 1], bot: true }); k++; }
+    for (let i = 1, k = ci.length; k < n; i++) if (!S.giocatori['bot' + i]) { this.nuovoGiocatore('bot' + i, { nome: FINTI[i - 1], av: FACCE_FINTI[i - 1], bot: true }); k++; }
     if (!n && S.contiVeri) { for (const u of Object.keys(S.conti)) S.conti[u] = S.contiVeri[u] || 0; delete S.contiVeri; S.ultimo = null; }
     this.fotografa();
     this.salva();

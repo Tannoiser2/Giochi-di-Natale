@@ -1,7 +1,8 @@
 // SALTA CAVALLO - una carta a testa, tre vite. O la tieni o la scambi con il vicino:
 // il Cavallo fa saltare lo scambio al giocatore dopo, il Re lo blocca. La carta più bassa perde una vita.
-import { mescola, euro } from '../dati.js';
+import { mescola, euro, ACCEL } from '../dati.js';
 import { esc } from '../comuni.js';
+import { faccia } from '../facce.js';
 
 export const valore = (c) => Number(c.slice(1));
 const NOMI = { 1: 'Asso', 8: 'Fante', 9: 'Cavallo', 10: 'Re' }, SEMI = { d: 'denari', c: 'coppe', s: 'spade', b: 'bastoni' };
@@ -30,8 +31,8 @@ async function mano(z) {
   const mazzo = mescola(MAZZO, z.rnd);
   Object.assign(m, { giro: m.giro + 1, fila, carte: {}, viste: [], tutte: false, persi: [], turno: null, fatti: [] });
   if (m.giro > 1) z.di(vivi.length === 2 ? 'saltaDuello' : 'saltaGiro', { k: vivi.length });
-  for (const u of fila) { m.carte[u] = mazzo.shift(); z.evento('dai', { uid: u }); z.suona('gira'); await z.attendi(170); }
-  await z.attendi(900);
+  for (const u of fila) { m.carte[u] = mazzo.shift(); z.evento('dai', { uid: u }); z.suona('gira'); await z.attendi(260); }
+  await z.attendi(1100);
 
   for (let i = 0; i < fila.length; i++) {
     const u = fila[i], ultimo = i === fila.length - 1;
@@ -52,14 +53,14 @@ async function mano(z) {
       z.evento('cavallo', { uid: h, da: u });
       z.suona('nitrito');
       await z.di('saltaCavallo', { nome: z.nome(h), altro: z.nome(u) });
-      await z.attendi(500);
+      await z.attendi(400);
       j++;
     }
     if (j >= fila.length) { // dopo l'ultimo c'è il mazzo
       const nuova = mazzo.shift();
-      z.evento('mazzo', { uid: u });
+      z.evento('mazzo', { uid: u, salti: fila.slice(i + 1) });
       z.suona('volo');
-      await z.attendi(450);
+      await z.attendi(1500);
       m.carte[u] = nuova;
       z.salva();
       await z.di('saltaMazzo', { nome: z.nome(u) });
@@ -73,9 +74,9 @@ async function mano(z) {
       if (c.reChiude) { await z.di('saltaReChiude'); break; }
     } else {
       const h = fila[j];
-      z.evento('scambio', { da: u, a: h });
+      z.evento('scambio', { da: u, a: h, salti: fila.slice(i + 1, j) });
       z.suona('volo');
-      await z.attendi(500);
+      await z.attendi(1400);
       [m.carte[u], m.carte[h]] = [m.carte[h], m.carte[u]];
       z.salva();
       await z.di('saltaScambio', { nome: z.nome(u), altro: z.nome(h) });
@@ -136,55 +137,92 @@ function posti(n) {
 function tv(box, S, ch) {
   const m = S.m;
   if (!m) return;
-  const n = m.ordine.length, w = n > 12 ? 92 : n > 8 ? 104 : 122;
+  const n = m.ordine.length, w = n > 12 ? 82 : n > 10 ? 96 : n > 8 ? 108 : 122;
   const chiave = 'salta' + m.ordine.join();
   if (ch.base !== chiave) {
     ch.base = chiave;
     const ps = posti(n);
     box.innerHTML = `<div class="ovale"></div><div class="centro-ovale"><div class="mazzetto"><img src="${img()}" alt=""><img src="${img()}" alt=""><img src="${img()}" alt=""></div>
       <div class="cpiatto"><small>nel piatto</small><b id="stPiatto"></b><span id="stGiro"></span></div></div>
-      ${m.ordine.map((u, i) => `<div class="posto" data-uid="${u}" style="left:${ps[i][0]}px;top:${ps[i][1]}px;--w:${w}px;--c:${S.giocatori[u].colore}">
-        <div class="pcarta"><div class="gira"><img class="retro" src="${img()}" alt=""><img class="fronte" alt=""></div></div>
+      ${m.ordine.map((u, i) => `<div class="posto ${ps[i][0] > TAV.x + 5 ? 'destra' : ''}" data-uid="${u}" style="left:${ps[i][0]}px;top:${ps[i][1]}px;--w:${w}px;--c:${S.giocatori[u].colore}">
+        <div class="pfila"><div class="pfaccia"></div><div class="pcarta"><div class="gira"><img class="retro" src="${img()}" alt=""><img class="fronte" alt=""></div></div></div>
         <div class="pnome"></div><div class="pvite"></div><div class="pdice"></div></div>`).join('')}`;
   }
   box.querySelector('#stPiatto').textContent = euro(m.vince ? S.ultimo.vincite[m.vince] : S.piatto);
   box.querySelector('#stGiro').textContent = 'giro ' + m.giro;
+  const e = S.ev[S.ev.length - 1];
   for (const u of m.ordine) {
-    const e = box.querySelector(`[data-uid="${u}"]`), carta = m.vite[u] > 0 || m.persi.includes(u) ? m.carte[u] : null;
+    const el = box.querySelector(`[data-uid="${u}"]`), carta = m.vite[u] > 0 || m.persi.includes(u) ? m.carte[u] : null;
     const viva = m.vite[u] > 0;
     const vista = !!carta && (m.tutte || m.viste.includes(carta));
-    e.classList.toggle('ha', !!carta);
-    e.classList.toggle('vista', vista);
-    e.classList.toggle('turno', m.turno === u);
-    e.classList.toggle('fuori', !viva);
-    e.classList.toggle('perde', m.persi.includes(u));
-    e.classList.toggle('vince', m.vince === u);
-    const f = e.querySelector('.fronte');
+    el.classList.toggle('ha', !!carta);
+    el.classList.toggle('vista', vista);
+    el.classList.toggle('turno', m.turno === u);
+    el.classList.toggle('fuori', !viva);
+    el.classList.toggle('perde', m.persi.includes(u));
+    el.classList.toggle('vince', m.vince === u);
+    const f = el.querySelector('.fronte');
     if (vista && f.dataset.c !== carta) { f.dataset.c = carta; f.src = img(carta); }
-    e.querySelector('.pnome').textContent = S.giocatori[u]?.nome || '';
-    const h = cuori(m.vite[u], S.cfg.salta.vite), pv = e.querySelector('.pvite');
-    if (pv.dataset.n !== String(m.vite[u])) { pv.dataset.n = m.vite[u]; pv.innerHTML = h; }
+    // la faccia: contenta, triste o sorpresa secondo quello che succede
+    const umore = m.vince === u ? 'felice' : m.persi.includes(u) || !viva ? 'triste' : m.tutte ? 'felice' : e && ((e.tipo === 'scambio' && e.a === u) || (['re', 'cavallo'].includes(e.tipo) && e.da === u)) ? 'sorpreso' : 'normale';
+    const pf = el.querySelector('.pfaccia'), kf = S.giocatori[u]?.av + umore;
+    if (pf.dataset.k !== kf) { pf.dataset.k = kf; pf.innerHTML = faccia(S.giocatori[u]?.av, umore); }
+    el.querySelector('.pnome').textContent = S.giocatori[u]?.nome || '';
+    const pv = el.querySelector('.pvite');
+    if (pv.dataset.n !== String(m.vite[u])) { pv.dataset.n = m.vite[u]; pv.innerHTML = cuori(m.vite[u], S.cfg.salta.vite); }
   }
 }
+// Le carte si muovono davvero: lasciano il posto vuoto, passano sopra il tavolo e atterrano.
 function evento(box, e, S) {
   const q = (u) => box.querySelector(`.posto[data-uid="${u}"]`);
-  const c = (p) => ({ x: parseFloat(p.style.left), y: parseFloat(p.style.top), w: parseFloat(p.style.getPropertyValue('--w')) });
-  const mazzo = { x: TAV.x - 90, y: TAV.y, w: 100 };
-  const v = (da, a, arco = 0, dur = 480) => {
-    const i = document.createElement('img');
-    i.src = img(); i.className = 'volante';
-    i.style.cssText = `left:${da.x - a.w / 2}px;top:${da.y - a.w * 0.78}px;width:${a.w}px`;
-    box.appendChild(i);
-    const dx = a.x - da.x, dy = a.y - da.y;
-    i.animate([{ transform: 'none' }, { transform: `translate(${dx / 2}px,${dy / 2 - arco}px) rotate(180deg)` }, { transform: `translate(${dx}px,${dy}px) rotate(360deg)` }], { duration: dur, easing: 'ease-in-out' }).finished.finally(() => i.remove());
+  const kr = (S.cfg.ritmo || 1) * ACCEL;
+  const centro = (u) => { // centro della carta, in unità della scena
+    const po = q(u), k = po.querySelector('.pcarta');
+    let x = k.offsetWidth / 2, y = k.offsetHeight / 2;
+    for (let n = k; n && n !== box; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return [x, y];
+  };
+  const larg = parseFloat(q(e.uid || e.da)?.style.getPropertyValue('--w')) || 110;
+  const MAZZO = [496, 440];
+  // tappe: punti [x, y]; alza: quanto si solleva tra una tappa e l'altra
+  const vola = (tappe, dur, { alza = 70, ruota = 0, arrivo = null, parte = null, grande = 1.3 } = {}) => {
+    const d = document.createElement('div');
+    d.className = 'volante';
+    d.style.cssText = `left:${tappe[0][0] - larg / 2}px;top:${tappe[0][1] - larg * 0.78}px;width:${larg}px;height:${larg * 1.5625}px`;
+    box.appendChild(d);
+    const nasconde = [parte, arrivo].filter(Boolean).map((u) => q(u));
+    nasconde.forEach((x) => { x.nvia = (x.nvia || 0) + 1; x.classList.add('partita'); });
+    const f = [], N = tappe.length - 1, t = ([x, y], r, s) => `translate(${x - tappe[0][0]}px,${y - tappe[0][1]}px) rotate(${r}deg) scale(${s})`;
+    tappe.forEach((a, i) => {
+      f.push({ transform: t(a, (ruota * i) / N, i && i < N ? 1.1 : 1), offset: i / N, easing: 'ease-out' });
+      if (i < N) { const b = tappe[i + 1]; f.push({ transform: t([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - alza], (ruota * (i + 0.5)) / N, grande), offset: (i + 0.5) / N, easing: 'ease-in' }); }
+    });
+    const fine = () => { if (!d.isConnected) return; d.remove(); nasconde.forEach((x) => { if (!--x.nvia) x.classList.remove('partita'); }); };
+    const an = d.animate(f, { duration: dur / kr, fill: 'forwards' });
+    an.onfinish = fine;
+    setTimeout(fine, dur / kr + 250); // se l'animazione non avvisa, la carta torna comunque al suo posto
   };
   const dice = (u, t, cls = '') => { const d = q(u)?.querySelector('.pdice'); if (!d) return; d.textContent = t; d.className = 'pdice'; void d.offsetWidth; d.className = 'pdice vis ' + cls; };
-  if (e.tipo === 'dai' && q(e.uid)) v(mazzo, c(q(e.uid)), 0, 260);
+  if (e.tipo === 'dai' && q(e.uid)) vola([MAZZO, centro(e.uid)], 620, { arrivo: e.uid, alza: 30, ruota: 360, grande: 1.1 });
   else if (e.tipo === 'tiene') dice(e.uid, 'tengo');
-  else if (e.tipo === 'scambio') { const a = c(q(e.da)), b = c(q(e.a)); v(a, b, 70); v(b, a, -70); dice(e.da, 'scambio!'); }
-  else if (e.tipo === 'mazzo') { v(mazzo, c(q(e.uid)), 40); dice(e.uid, 'dal mazzo'); }
-  else if (e.tipo === 'cavallo') dice(e.uid, 'SALTA!', 'forte');
-  else if (e.tipo === 're') dice(e.uid, 'BLOCCO!', 'forte rosso');
+  else if (e.tipo === 'scambio') {
+    // chi scambia salta (a balzi) sopra i posti con il Cavallo; l'altra carta torna indietro dal centro del tavolo
+    const giro = [e.da, ...(e.salti || []), e.a].map(centro);
+    vola(giro, 1300, { parte: e.da, arrivo: e.a, alza: 80 });
+    const [a, b] = [giro[0], giro[giro.length - 1]], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+    vola([b, [mx + (TAV.x - mx) * 0.4, my + (TAV.y - my) * 0.4], a], 1300, { alza: 0, grande: 1.15 });
+    dice(e.da, 'scambio!');
+  } else if (e.tipo === 'mazzo') {
+    vola([centro(e.uid), ...(e.salti || []).map(centro), MAZZO], 1000, { parte: e.uid, alza: 50 });
+    setTimeout(() => { if (q(e.uid)) vola([MAZZO, centro(e.uid)], 700, { arrivo: e.uid, ruota: 360, alza: 40 }); }, 680 / kr);
+    dice(e.uid, 'dal mazzo');
+  } else if (e.tipo === 'cavallo' || e.tipo === 're') {
+    // la carta parte, sbatte contro il Cavallo o il Re e torna indietro
+    const a = centro(e.da), b = centro(e.uid), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, stop = [b[0] - ((b[0] - a[0]) / l) * larg * 0.75, b[1] - ((b[1] - a[1]) / l) * larg * 0.75];
+    vola([a, stop, a], 1100, { parte: e.da, alza: 45 });
+    if (e.tipo === 're') dice(e.uid, 'BLOCCO!', 'forte rosso'); else dice(e.uid, 'SALTA!', 'forte');
+    q(e.uid).querySelector('.pfaccia').animate([{ transform: 'none' }, { transform: 'translateY(-22px) rotate(-8deg)' }, { transform: 'none' }, { transform: 'translateY(-14px) rotate(8deg)' }, { transform: 'none' }], { duration: 900 });
+  }
 }
 
 // ------------------------------------------------------------------ telefono
