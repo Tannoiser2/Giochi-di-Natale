@@ -1,5 +1,6 @@
 // Avvio: TV del mazziere (?tv), telefono del giocatore (?s=CODICE) oppure pagina iniziale.
 import { creaRete } from './rete.js';
+import { telecomando } from '../../js/telecomando.js';
 import { esc, schermoAcceso } from './comuni.js';
 import { sbloccaAudio, sbloccaVoce, setVoce, impostaVoce } from './suoni.js';
 
@@ -17,6 +18,7 @@ function errore(e) {
 }
 
 async function tv() {
+  telecomando();
   document.body.classList.add('modo-tv');
   const [{ VistaTV }, { Mazziere }] = await Promise.all([import('./tv.js'), import('./mazziere.js')]);
   const rete = creaRete();

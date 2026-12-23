@@ -12,6 +12,7 @@ Si gioca qui: **https://tannoiser2.github.io/Giochi-di-Natale/**
 
 ## Struttura
 - `index.html`, `js/casa.js`, `css/casa.css`: la pagina principale, con il carosello e l'ingresso col codice (porta da sola al gioco giusto).
+- `js/telecomando.js`: frecce, OK e Indietro nei menu della TV (telecomando o tastiera), usato da tutti i giochi.
 - `avatar/` (pose e animazioni, vedi [AVATAR_POSE.md](AVATAR_POSE.md)), `font/`, `js/vendor/`: comuni ai giochi.
 - `firebase/database.rules.json`: regole della radice `mercante`, usata da tutti i giochi.
 - `ludoteca/`: scheda e copertina per la ludoteca. La copertina e l'icona si rifanno con `node tools/copertina.mjs`.

@@ -125,7 +125,6 @@ export class VistaTV {
     cop.forEach((e, i) => { e.onclick = () => { if (tirato) { tirato = false; return; } if (i === this.giostra) apri(); else { this.giostra = i; posa(); } }; });
     box.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => gira(Number(b.dataset.v)); });
     box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { this.giostra = Number(b.dataset.p); posa(); }; });
-    document.onkeydown = (e) => { if (!this.S?.menu || this.S.fase === 'gioco' || /INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') gira(-1); else if (e.key === 'ArrowRight') gira(1); else if (e.key === 'Enter' && e.target === document.body) apri(); };
     posa();
     this.legaFinti(box, nf);
   }

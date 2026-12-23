@@ -1,4 +1,5 @@
 // Pagina principale dei Giochi di Natale: si sceglie il gioco da aprire sulla TV oppure si entra col codice dal telefono.
+import { telecomando } from './telecomando.js';
 import { GIOCHI } from '../carte-natale/js/giochi/elenco.js';
 
 const TUTTI = [
@@ -74,7 +75,7 @@ app.querySelector('#apri').onclick = apri;
 const campo = app.querySelector('#codice'), invia = () => { const c = campo.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) entra(c); else { app.querySelector('#avviso').textContent = 'Servono quattro lettere.'; campo.focus(); } };
 app.querySelector('#entra').onclick = invia;
 campo.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') invia(); };
-document.onkeydown = (e) => { if (e.key === 'ArrowLeft') gira(-1); else if (e.key === 'ArrowRight') gira(1); else if (e.key === 'Enter' && e.target === document.body) apri(); };
+telecomando();
 addEventListener('resize', () => posa());
 addEventListener('pageshow', () => { app.querySelector('#entra').disabled = false; });
 posa();

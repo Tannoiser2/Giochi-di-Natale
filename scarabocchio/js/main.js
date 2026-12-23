@@ -1,5 +1,6 @@
 // Avvio: TV (?tv), telefono (?s=CODICE) oppure pagina iniziale.
 import { creaRete } from './rete.js';
+import { telecomando } from '../../js/telecomando.js';
 import { esc, schermoAcceso } from './comuni.js';
 import { sbloccaAudio, sbloccaVoce } from './suoni.js';
 
@@ -7,6 +8,7 @@ const q = new URLSearchParams(location.search), r = document.getElementById('app
 const testa = '<h1 class="titolo">Scarabocchio</h1><p class="sotto">il telefono senza fili disegnato</p>';
 const altri = () => '<p class="torna"><a href="../">Tutti i giochi di Natale</a></p>';
 async function tv() {
+  telecomando('#e0102f', '#ff9a3d'); // i pannelli qui sono chiari
   const [{ Vista }, { Partita, MEMORIA }] = await Promise.all([import('./tv.js'), import('./partita.js')]);
   const rete = creaRete(); await rete.init();
   let m = null;

@@ -1,5 +1,6 @@
 // Avvio: TV del banditore (?tv), telefono del giocatore (?s=CODICE) oppure pagina iniziale.
 import { creaRete } from './rete.js';
+import { telecomando } from '../../js/telecomando.js';
 import { esc, schermoAcceso } from './comuni.js';
 import { sbloccaAudio, sbloccaVoce, setVoce, impostaVoce } from './suoni.js';
 
@@ -30,6 +31,7 @@ function errore(e) {
 }
 
 async function tv() {
+  telecomando('#e0102f', '#ff9a3d'); // i pannelli qui sono chiari
   document.body.classList.add('modo-tv');
   const [{ VistaTV }, { Banditore }, { caricaIndice, setRegistrata }] = await Promise.all([import('./tv.js'), import('./banditore.js'), import('./voce.js')]);
   const rete = creaRete();
