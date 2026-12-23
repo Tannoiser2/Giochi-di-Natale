@@ -2,7 +2,7 @@
 // Un gioco (js/giochi/*.js) descrive solo le sue regole usando domanda(), di(), evento(), paga() e incassa().
 import { RADICE, nuovoCodice } from './rete.js';
 import { ACCEL, COLORI, MAX_GIOCATORI, euro, euroParlato, generatore, caso } from './dati.js';
-import { IDFACCE } from './facce.js';
+import { IDFACCE, registraFoto, fotoValida } from './facce.js';
 import { FRASI } from './frasi.js';
 import { GIOCHI, GIOCO } from './giochi/elenco.js';
 import { parla, zitto, suona } from './suoni.js';
@@ -23,6 +23,9 @@ export class Mazziere {
   async nuovaStanza() {
     let codice;
     for (let i = 0; i < 8; i++) { codice = nuovoCodice(); if (!await this.rete.get(`${RADICE}/${codice}/host`)) break; }
+    // il tavolo vecchio si cancella dal server, selfie compresi
+    const prima = Mazziere.salvata()?.codice;
+    if (prima && prima !== codice) try { await this.rete.remove(`${RADICE}/${prima}`); } catch (e) { /* non era nostro */ }
     this.codice = codice;
     await this.rete.set(`${this.p}/host`, this.rete.uid);
     await this.rete.set(`${this.p}/created`, Date.now());
@@ -91,9 +94,12 @@ export class Mazziere {
     const unico = () => { const usati = Object.entries(S.giocatori).filter(([u]) => u !== uid).map(([, x]) => x.nome.toLowerCase()); let n = nome; for (let i = 2; usati.includes(n.toLowerCase()); i++) n = `${nome} ${i}`; return n; };
     // la faccia chiesta se è libera, altrimenti la prima che avanza
     const libera = (f) => IDFACCE.includes(f) && !Object.entries(S.giocatori).some(([u, x]) => u !== uid && x.av === f && (g.bot || !x.bot));
-    const scegli = () => (libera(g.av) ? g.av : IDFACCE.find(libera) || IDFACCE[0]);
+    if (!g.bot) registraFoto(uid, g.foto);
+    const selfie = fotoValida(g.foto) ? `foto:${uid}:${Number(g.t) || 0}` : null;
+    const scegli = () => selfie || (libera(g.av) ? g.av : IDFACCE.find(libera) || IDFACCE[0]);
     if (S.giocatori[uid]) {
-      if (g.av && S.giocatori[uid].av !== g.av && libera(g.av)) { S.giocatori[uid].av = g.av; this.dopoGiocatori(); }
+      const nuova = selfie || (libera(g.av) ? g.av : null);
+      if (nuova && S.giocatori[uid].av !== nuova) { S.giocatori[uid].av = nuova; this.dopoGiocatori(); } else if (selfie) this.vista.aggiorna(S);
       if (S.giocatori[uid].chiesto !== nome) { Object.assign(S.giocatori[uid], { nome: unico(), chiesto: nome }); this.dopoGiocatori(); }
       return;
     }

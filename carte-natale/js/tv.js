@@ -39,7 +39,8 @@ export class VistaTV {
     const gioca = S.fase === 'gioco', G = GIOCO[S.gioco];
     this.$('scena').classList.toggle('in-gioco', gioca);
     this.se('ins', S.fase + S.gioco, () => { this.$('insegna').innerHTML = gioca ? `<h1>${G.nome}</h1>` : '<h1>Carte di Natale</h1>'; });
-    this.se('mini', S.codice + gioca, () => { this.$('mini').innerHTML = gioca ? `<div class="qr">${qrSvg(this.link(S))}</div><div><small>per entrare</small><b>${S.codice}</b></div>` : ''; this.$('mini').classList.toggle('vis', gioca); });
+    this.se('mini', S.codice + gioca, () => { this.$('mini').innerHTML = gioca ? `<div class="qr">${qrSvg(this.link(S))}</div><div class="mini-cod"><small>per entrare</small><b>${S.codice}</b></div><div id="lato"></div>` : ''; this.ch.lato = ''; this.$('mini').classList.toggle('vis', gioca); });
+    if (gioca) { const h = G.lato?.(S) || ''; this.se('lato', h, () => { this.$('lato').innerHTML = h; }); }
     this.comandi(S);
     this.sala(S);
     const campo = this.$('campo');

@@ -50,7 +50,16 @@ const FACCE = {
 };
 export const IDFACCE = [...Object.keys(FACCE), 'stefano'];
 const POSE = { normale: 'carta', felice: 'ride', triste: 'triste', sorpreso: 'sorpreso' };
+// Selfie: restano fuori dallo stato (che deve restare leggero); la TV li prende dalla scheda del giocatore.
+// In 'av' c'è 'foto:<uid>:<quando>'.
+const FOTO = {};
+export const fotoValida = (f) => typeof f === 'string' && f.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+export function registraFoto(uid, f) { if (fotoValida(f)) FOTO[uid] = f; else delete FOTO[uid]; }
 export function faccia(id, umore = 'normale') {
+  if (id?.startsWith('foto:')) {
+    const f = FOTO[id.split(':')[1]];
+    return f ? `<i class="faccia selfie u-${umore}"><img src="${f}" alt=""></i>` : `<i class="faccia"><svg viewBox="0 0 100 100" aria-hidden="true">${FACCE.pupazzo(umore)}</svg></i>`;
+  }
   if (id === 'stefano') return `<i class="faccia foto"><img src="../avatar/${POSE[umore]}.webp" alt=""></i>`;
   return `<i class="faccia"><svg viewBox="0 0 100 100" aria-hidden="true">${(FACCE[id] || FACCE.zio)(umore)}</svg></i>`;
 }

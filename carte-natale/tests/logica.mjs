@@ -24,7 +24,7 @@ const dormi = (ms) => new Promise((r) => vero(r, ms));
   z.nuovoGiocatore('c', { nome: 'C' }); ok(z.S.giocatori.c && z.finti().length === 13, 'posto'); z.togli('bot2'); ok(z.finti().length === 12, 'togli'); z.impostaFinti(13); ok(z.finti().length === 13, 'riaggiungi');
   z.impostaFinti(0); ok(z.S.conti.a === 300 && z.S.conti.b === -300 && z.S.conti.c === 0 && !z.S.contiVeri, 'conti veri'); console.log('finti ok'); }
 for (const n of [2, 3, 7, 12, 16]) for (const g of ['salta', 'minmax']) {
-  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10;
+  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10; z.S.cfg.minmax.dichiara = n % 2 ? 'giro' : 'segreta';
   z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};
   const N = g === 'salta' ? 25 : 1;
   for (let i = 0; i < N; i++) { z.inizia(); if (g === 'minmax') { const t = Date.now(); while (Date.now() - t < 5000 && !errs.length) await dormi(20); const k = z.S.m?.nMano; 
