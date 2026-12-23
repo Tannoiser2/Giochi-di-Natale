@@ -1,0 +1,37 @@
+// Migliaia di mani giocate dai finti, senza schermo: controlla soldi, vite, carte doppie e ripresa.
+globalThis.location = { search: '?veloce=100000' };
+const mem = {}; globalThis.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+globalThis.dispatchEvent = () => {}; globalThis.Event = class {}; globalThis.speechSynthesis = undefined;
+globalThis.window = globalThis;
+const vero = setTimeout; globalThis.setTimeout = (f, ms, ...a) => vero(f, 0, ...a);
+const veroI = setInterval; globalThis.setInterval = (f) => veroI(f, 1);
+const { Mazziere } = await import('../js/mazziere.js');
+const { punti, valori, quote, rilanci } = await import('../js/giochi/minmax.js');
+const { pareggia } = await import('../js/dati.js');
+const ok = (c, t) => { if (!c) { console.error('ERRORE', t); process.exit(1); } };
+ok(punti(['j1a', 'c1a', 'p13b', 'q5a', 'f10a'], 'min') === 16 && punti(['j1a', 'c1a', 'p13b', 'q5a', 'f10a'], 'max') === 48, 'valori');
+ok(valori('j2b').join() === '0,12', 'jolly'); ok(rilanci(100, { quotaMin: 50 }).join() === '150,200', 'rilanci'); ok(rilanci(50, { quotaMin: 50 }).join() === '100', 'r2'); ok(quote({ quotaMin: 10, quotaMax: 200 }).length <= 8, 'quote');
+const db = {}; const rete = { uid: 'tv', get: async (p) => db[p] ?? null, set: async (p, v) => { db[p] = v; }, remove: async () => {}, onFigli() {} };
+let ev = {}, errs = [];
+const vista = { aggiorna(S) {
+  const somma = Object.values(S.conti).reduce((a, b) => a + b, 0) + S.piatto; if (somma !== 0) errs.push('soldi ' + somma);
+  const m = S.m; if (m?.mani) { const c = Object.entries(m.mani).flatMap(([u, h]) => m.fuori.includes(u) ? [] : (h.prime || [h.coperta, ...h.scoperte])); if (new Set(c).size !== c.length) errs.push('carte doppie'); if (m.fase === 'esito' && !m.esito.solo) for (const u of m.fila) if (!m.fuori.includes(u) && m.mani[u].scoperte.length !== 4) errs.push('non 5 carte'); if (JSON.stringify(S).length > 30000) errs.push('stato grande'); }
+  if (m?.carte) { const c = Object.values(m.carte); if (new Set(c).size !== c.length) errs.push('doppie salta'); } }, mazziere() {}, evento(e) { ev[e.tipo] = (ev[e.tipo] || 0) + 1; } };
+const dormi = (ms) => new Promise((r) => vero(r, ms));
+for (const n of [2, 3, 7, 12, 16]) for (const g of ['salta', 'minmax']) {
+  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.aggiungiBot(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10;
+  z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};
+  const N = g === 'salta' ? 25 : 1;
+  for (let i = 0; i < N; i++) { z.inizia(); if (g === 'minmax') { const t = Date.now(); while (Date.now() - t < 5000 && !errs.length) await dormi(20); const k = z.S.m?.nMano; 
+      // ripresa a metà mano: stessa foto e stesse mosse devono ridare le stesse carte
+      let tent = 0; while (!(z.S.m?.fase === 'cambio' && z.S.chiedi) && tent++ < 20000) await dormi(1);
+      const f = JSON.parse(mem.cdn_partita), prima = JSON.stringify([z.S.m.mani, z.S.conti, z.S.piatto]); z.S.pausa = true; const quanti = f.log.length;
+      const y = new Mazziere(rete, vista); y.di = async () => {}; y.attendi = z.attendi; const dm = y.domanda.bind(y); let c = 0, dopo; y.domanda = async (...a) => { if (c++ === quanti) { dopo = JSON.stringify([y.S.m.mani, y.S.conti, y.S.piatto]); y.stop = true; } return dm(...a); };
+      ok(await y.riprendi(f), 'ripresa'); for (let w = 0; w < 300 && !dopo; w++) await dormi(10); ok(dopo === prima, 'ripresa diversa\n' + dopo + '\n' + prima); console.log('  mani', k, 'ripresa ok dopo', quanti, 'mosse');
+      z.S.pausa = false; z.interrompi(); }
+    while (z.inCorso) await dormi(2); if (g === 'salta') ok(!z.S.piatto, 'piatto'); }
+  ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore); 
+  const pg = pareggia(z.S.conti), s = { ...z.S.conti }; for (const x of pg) { s[x.da] += x.v; s[x.a] -= x.v; } ok(Object.values(s).every((v) => !v), 'pareggia');
+  console.log(g, n, 'ok');
+}
+console.log(ev); process.exit(0);

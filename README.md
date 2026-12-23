@@ -112,3 +112,8 @@ La cartella `voce/` contiene la voce di Stefano tagliata in 386 clip mp3: `frasi
 ogni testo al suo file. `js/voce.js` monta le frasi pezzo per pezzo; quello che non è registrato (un nome
 nuovo, un importo oltre i 30 euro fuori elenco) lo dice la voce dell'iPad. Nelle regole della casa la riga
 «Banditore» passa da voce registrata a voce dell'iPad.
+
+## Carte di Natale
+
+La cartella `carte-natale/` è un secondo gioco indipendente (Salta cavallo, Minimo e massimo) pubblicato insieme a questo:
+https://tannoiser2.github.io/Mercante-in-fiera/carte-natale/ - vedi [carte-natale/README.md](carte-natale/README.md).

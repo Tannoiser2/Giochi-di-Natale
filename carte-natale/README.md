@@ -1,0 +1,21 @@
+# Carte di Natale
+
+Giochi di carte da fare in famiglia: la **TV** (iPad o computer) è il tavolo con il mazziere, ogni **telefono** è la mano di un giocatore (si entra con il QR). Da 2 a 16 giocatori.
+
+## Giochi
+- **Salta cavallo**: una carta, tre vite. Tieni o scambi col vicino; il Cavallo fa saltare lo scambio a chi segue, il Re lo blocca (opzione: chiude tutto il giro). L'ultimo cambia col mazzo. La più bassa perde una vita; a pari merito la perdono tutti; se cadrebbero tutti insieme si rigioca.
+- **Minimo e massimo**: due mazzi da poker più quattro jolly. Due carte (una coperta), tre giri di puntata e carta, un cambio a pagamento, ultima puntata, dichiarazione segreta. Asso 1/11, figure 0/10, jolly 0/12.
+
+I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.
+
+## Aggiungere un gioco
+Un file in `js/giochi/` con `prepara`, `mano`, `tv`, `evento`, `tel`, `opzioni`, `regole`, poi una riga in `js/giochi/elenco.js`. Stanza, soldi, domande ai telefoni, pausa e ripresa sono in `js/mazziere.js`.
+
+## Prove
+Dalla radice del repo `python3 -m http.server 8765`, poi `carte-natale/?tv&rete=locale&bot=8` (finti, senza telefoni).
+`node tests/logica.mjs` (solo regole), `node tests/prova.mjs cartella minmax 8` (schermate, serve playwright), `python3 tools/controlla_glifi.py`.
+
+## Rete e materiali
+Firebase condiviso della ludoteca, radice `mercante/rooms` (le regole già pubblicate bastano). Carte da poker: @letele/playing-cards, CC0. Carte italiane disegnate per questo gioco (`tools/mazzo_italiano.py`). Avatar, font e librerie sono quelli del Mercante in Fiera, nella cartella superiore.
+
+Si gioca qui: **https://tannoiser2.github.io/Mercante-in-fiera/carte-natale/**
