@@ -6,7 +6,7 @@ import { esc } from '../comuni.js';
 export const valore = (c) => Number(c.slice(1));
 const NOMI = { 1: 'Asso', 8: 'Fante', 9: 'Cavallo', 10: 'Re' }, SEMI = { d: 'denari', c: 'coppe', s: 'spade', b: 'bastoni' };
 export const nomeCarta = (c) => `${NOMI[valore(c)] || valore(c)} di ${SEMI[c[0]]}`;
-const img = (c) => `mazzi/italiane/${c || 'dorso'}.webp`;
+const img = (c) => `mazzi/napoletane/${c || 'dorso'}.webp`;
 const MAZZO = ['d', 'c', 's', 'b'].flatMap((s) => Array.from({ length: 10 }, (_, i) => s + (i + 1)));
 
 export function cuori(n, tot) {
@@ -207,7 +207,7 @@ function tel(S, me) {
 }
 
 export default {
-  id: 'salta', nome: 'Salta cavallo', min: 2, copertina: ['mazzi/italiane/c9.webp', 'mazzi/italiane/d10.webp'],
+  id: 'salta', nome: 'Salta cavallo', min: 2, copertina: ['mazzi/napoletane/c9.webp', 'mazzi/napoletane/d10.webp'],
   breve: 'Una carta, tre vite. La più bassa perde.',
   cfg: { quota: 100, vite: 3, reChiude: false },
   opzioni: [
