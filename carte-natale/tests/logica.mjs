@@ -52,6 +52,56 @@ const dormi = (ms) => new Promise((r) => vero(r, ms));
     ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore); ok(visto > 3, 'poche mani ' + visto); ok(!z.S.piatto && Object.values(z.S.conti).reduce((a, b) => a + b, 0) === 0, 'rimborso'); }
   console.log('perlina ok', JSON.stringify(conta));
 }
+{ // Trentuno: punteggi, giro dopo la bussata, vite e soldi
+  const { punti: P } = await import('../js/giochi/trentuno.js');
+  ok(P(['d1a', 'd10a', 'd8a']) === 31 && P(['d1a', 'c10a', 'c9a']) === 20 && P(['d7a', 'd2a', 's6a']) === 9 && P(['d1a', 'c5a', 's4a']) === 11, 'punti 31');
+  const conta = { mani: 0, trentuno: 0, bussate: 0, bussaPerde: 0 };
+  for (const n of [2, 4, 7, 10, 16]) for (let r = 0; r < 4; r++) {
+    const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = 'trentuno'; z.S.cfg.trentuno.bussaPerde = 1 + (r % 2); z.attendi = async () => { z.controlla(); await dormi(0); };
+    let dopo = null; const ch0 = z.chiedi.bind(z);
+    z.chiedi = (u, t, ...a) => { const m = z.S.m; if (t === 'tira') { ok(u !== m.bussa, 'chi ha bussato non gioca'); if (m.bussa) { dopo ||= []; ok(!dopo.includes(u), 'un solo turno dopo la bussata'); dopo.push(u); } } return ch0(u, t, ...a); };
+    z.di = async (t) => { const m = z.S.m; if (t === 'trSvela') { conta.mani++; conta.bussate++; ok((dopo || []).length === m.fila.length - 1, 'tutti gli altri dopo la bussata'); } if (t === 'trTrentuno') { conta.trentuno++; } if (t === 'trBussaPerde') conta.bussaPerde++; if (['trSvela', 'trTrentuno'].includes(t)) { dopo = null; const k = Object.values(m.mani).flat(); ok(new Set(k).size === k.length && Object.values(m.mani).every((h) => h.length === 3), 'carte 31'); } };
+    z.inizia(); const t = Date.now(); while (z.inCorso && Date.now() - t < 9000) await dormi(2); ok(!z.inCorso, '31 non finisce'); ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore);
+    const c = Object.values(z.S.conti); ok(c.reduce((a, b) => a + b, 0) === 0 && c.filter((x) => x > 0).length === 1 && !z.S.piatto, 'soldi 31 ' + c); }
+  console.log('trentuno ok', JSON.stringify(conta));
+}
+{ // Bestia: obblighi, prese e soldi
+  const { lecite: L, prende: Pr } = await import('../js/giochi/bestia.js'), eq = (a, b, t) => ok(JSON.stringify(a) === JSON.stringify(b), t);
+  ok(Pr(['c7a', 'c1a', 's1a'], 'd') === 1 && Pr(['c1a', 'd2a', 'd4a'], 'd') === 2 && Pr(['c3a', 'c10a', 'c3b'], 'd') === 0, 'chi prende');
+  eq(L(['c2a', 'c1a', 'd1a'], ['c7a'], 'd'), ['c1a'], 'supera'); eq(L(['c2a', 'c1a', 'd1a'], ['c7a', 'd2a'], 'd'), ['c2a', 'c1a'], 'già tagliato'); eq(L(['s2a', 'd4a', 'd1a'], ['c7a', 'd7a'], 'd'), ['d1a'], 'taglia sopra'); eq(L(['s2a', 'd4a'], ['c7a', 'd7a'], 'd'), ['s2a', 'd4a'], 'non può'); eq(L(['s2a', 'd4a'], ['c7a'], 'd'), ['d4a'], 'taglia'); eq(L(['d2a', 'c1a'], ['d7a'], 'd'), ['d2a'], 'risponde');
+  const conta = { mani: 0, bestie: 0, soli: 0, piattoMax: 0 };
+  for (const [n, carte, cambio, tetto] of [[2, 3, true, 500], [5, 3, true, 0], [9, 3, true, 500], [6, 5, true, 500], [7, 5, false, 300], [16, 5, true, 500], [16, 3, true, 500]]) {
+    const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = 'bestia'; Object.assign(z.S.cfg.bestia, { carte, cambio, tetto }); let mani = 0;
+    z.attendi = async () => { z.controlla(); const S = z.S; ok(Object.values(S.conti).reduce((a, b) => a + b, 0) + S.piatto === 0, 'soldi bestia'); const m = S.m; if (m?.mani) { const k = [...Object.entries(m.mani).filter(([u]) => !m.fuori.includes(u)).flatMap(([, h]) => h), ...m.tavolo.map((x) => x.c), ...(m.br ? [m.br] : [])]; ok(new Set(k).size === k.length && !k.includes(undefined), 'carte bestia ' + k); } await dormi(0); };
+    z.di = async (t) => { const m = z.S.m; if (t === 'bsSolo') conta.soli++; if (t.startsWith('bsBestia')) conta.bestie += m.bestie.length; if (['bsDivide', 'bsCappotto'].includes(t)) ok(Object.values(m.prese).reduce((a, b) => a + b, 0) === carte && Object.values(m.esito.quote).reduce((a, b) => a + b, 0) === m.esito.tot, 'prese'); conta.piattoMax = Math.max(conta.piattoMax, z.S.piatto); if (t === 'bsInizio' || t === 'bsAvanzo') { conta.mani++; if (++mani > 25) z.interrompi(); } };
+    z.inizia(); const t = Date.now(); while (z.inCorso && Date.now() - t < 15000) await dormi(2); ok(!z.inCorso, 'bestia non finisce'); ok(!globalThis.__errore, globalThis.__errore); ok(Object.values(z.S.conti).reduce((a, b) => a + b, 0) === 0, 'fine bestia'); }
+  console.log('bestia ok', JSON.stringify(conta));
+}
+{ // Sette e mezzo
+  const { punti: P } = await import('../js/giochi/sette.js');
+  ok(P(['d10a']) === 7 && P(['d10a', 'c8a']) === 7.5 && P(['d10a', 'c7a']) === 7.5 && P(['d10a', 'c3a']) === 7 && P(['d10a', 'c3a', 's9a']) === 7.5 && P(['c7a', 's8a']) === 7.5 && P(['c7a', 's1a']) === 8 && P(['c7a', 's9a', 'd10a']) === 8 && P(['d10a', 'd10b']) === 7.5, 'punti 7½ ' + P(['d10a']) + ' ' + P(['d10a', 'd10b']));
+  const conta = { mani: 0, reali: 0, sballati: 0, bancoTutto: 0, passa: 0 };
+  for (const n of [2, 4, 8, 9, 16]) {
+    const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = 'sette'; z.S.cfg.sette.banco = n % 2 ? 'fermo' : 'giro'; let mani = 0;
+    z.attendi = async () => { z.controlla(); ok(Object.values(z.S.conti).reduce((a, b) => a + b, 0) + z.S.piatto === 0, 'soldi 7½'); await dormi(0); };
+    z.di = async (t) => { const m = z.S.m; if (t === 'smReale') conta.reali++; if (t === 'smSballa') conta.sballati++; if (t === 'smBancoTutto') conta.bancoTutto++; if (['smBancoTutto', 'smPagaTutti', 'smVincono'].includes(t)) { if (m.passa) conta.passa++; ok(z.S.piatto === 0 && Object.values(m.esito.quote).reduce((a, b) => a + b, 0) === 0, 'conti banco'); } if (t.startsWith('smBanco') && ['smBanco', 'smBancoVinto'].includes(t)) { conta.mani++; if (++mani > 25) z.interrompi(); } };
+    z.inizia(); const t = Date.now(); while (z.inCorso && Date.now() - t < 15000) await dormi(2); ok(!z.inCorso, '7½ non finisce'); ok(!globalThis.__errore, globalThis.__errore); }
+  console.log('sette e mezzo ok', JSON.stringify(conta));
+}
+// ripresa a metà mano: stessa foto e stesse mosse devono ridare le stesse carte e gli stessi soldi
+for (const [g, mosse] of [['trentuno', 9], ['bestia', 11], ['bestia', 5], ['sette', 8], ['perlina', 5], ['lasvegas', 4]]) for (let prova = 0; prova < 5; prova++) {
+  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(5); z.S.gioco = g; z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};
+  const stampa = (x) => JSON.stringify([x.S.m.mani, x.S.conti, x.S.piatto, x.S.m.tavolo, x.S.m.br, x.S.m.scarto, x.S.m.banco]);
+  let f, prima, d = z.domanda.bind(z);
+  z.domanda = async (...a) => { const l = JSON.parse(mem.cdn_partita).log.length; if (!f && l >= mosse) { f = JSON.parse(mem.cdn_partita); prima = stampa(z); z.stop = true; } return d(...a); };
+  z.inizia(); for (let w = 0; w < 4000 && z.inCorso; w++) await dormi(2); ok(f, 'nessuna foto ' + g);
+  const y = new Mazziere(rete, vista); y.di = async () => {}; y.attendi = async () => { y.controlla(); await dormi(0); }; let c = 0, dopo; const dy = y.domanda.bind(y), quanti = f.log.length;
+  y.domanda = async (...a) => { if (c++ === quanti) { dopo = stampa(y); y.stop = true; } return dy(...a); };
+  ok(await y.riprendi(f), 'ripresa'); for (let w = 0; w < 1500 && !dopo; w++) await dormi(2); ok(dopo === prima, `ripresa ${g} diversa\n${dopo}\n${prima}`);
+  while (y.inCorso) await dormi(2);
+}
+console.log('riprese ok');
+if (process.argv[2] === 'breve') process.exit(0);
 for (const n of [2, 3, 7, 12, 16]) for (const g of ['salta', 'minmax']) {
   const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10; z.S.cfg.minmax.dichiara = n % 2 ? 'giro' : 'segreta';
   z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};

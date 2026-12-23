@@ -75,7 +75,7 @@ async function tv() {
 
 // i giochi della stessa famiglia, ognuno nella sua cartella (ALTRI: cartella, nome, descrizione, figura)
 const ALTRI = [
-  ['carte-natale', 'Carte di Natale', 'Salta cavallo, Minimo e massimo', 'avatar/carta.webp'],
+  ['carte-natale', 'Carte di Natale', 'Salta cavallo, Sette e mezzo, Bestia, Trentuno...', 'avatar/carta.webp'],
   ['scarabocchio', 'Scarabocchio', 'il telefono senza fili disegnato', 'scarabocchio/avatar/festeggia.webp'],
 ];
 const altriGiochi = (tv = '') => `<div class="box altri"><h2>Altri giochi di Natale</h2>${ALTRI.map(([c, n, d, f]) => `<a class="altro" href="${c}/${tv}"><img src="${f}" alt=""><span><b>${n}</b>${d}</span></a>`).join('')}</div>`;

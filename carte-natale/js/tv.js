@@ -10,6 +10,11 @@ const ANIMATE = ['parla', 'attesa', 'indica', 'carta', 'soldi', 'saluta', 'sorpr
   'busta_premio', 'sacco_aperto', 'pergamena', 'brindisi', 'inchino', 'pausa'];
 const SIMILE = { parla_c: 'parla', indica_b: 'indica', triste_b: 'triste', pensieroso: 'pensa', conta2: 'conta1', conta3: 'conta1', attesa_occhi: 'attesa', parla_b: 'parla', carta_b: 'carta', attesa_b: 'attesa' };
 
+// giochi di Natale che hanno una pagina e un codice propri
+const VICINI = [
+  { nome: 'Mercante in Fiera', copertina: '../img/locandina.webp', breve: 'L\'asta delle carte, con il banditore. Si entra con un codice nuovo.', vai: '../?tv' },
+  { nome: 'Scarabocchio', copertina: '../scarabocchio/img/copertina.webp', breve: 'Il telefono senza fili disegnato. Si entra con un codice nuovo.', vai: '../scarabocchio/?tv' },
+];
 export class VistaTV {
   constructor(radice) {
     this.r = radice; this.z = null; this.ch = {}; this.pronte = {}; this.chG = {};
@@ -89,15 +94,39 @@ export class VistaTV {
 
   menu(S, box) {
     const { gs, n, nf } = this.gente(S);
-    const N = GIOCHI.length, col = N <= 5 ? N : Math.ceil(N / 2), w = Math.min(396, (1370 - (col - 1) * 22) / col, N > 5 ? (640 - 22) / 2 / 1.4 : 999);
+    const TUTTI = [...GIOCHI, ...VICINI], N = TUTTI.length;
+    if (this.giostra === undefined) this.giostra = Math.max(0, GIOCHI.findIndex((g) => g.id === S.gioco));
     box.className = 'sala vis a-menu';
     box.innerHTML = `<h2 class="che">Scegli il gioco</h2>
-      <div class="copertine" style="grid-template-columns:repeat(${col},${w}px)">${GIOCHI.map((g, i) => `<button class="copertina" data-g="${g.id}" aria-label="${g.nome}" style="--i:${i}"><img src="${g.copertina}" alt="${g.nome}" draggable="false"></button>`).join('')}</div>
-      <div class="altri"><span>Altri giochi di Natale</span>
-        <a href="../?tv"><img src="../img/locandina.webp" alt=""><b>Mercante in Fiera</b></a><a href="../scarabocchio/?tv"><img src="../scarabocchio/img/copertina.webp" alt=""><b>Scarabocchio</b></a></div>
+      <div class="giostra"><button class="freccia" data-v="-1" aria-label="gioco prima"><svg viewBox="0 0 40 60"><path d="M30 8 L10 30 L30 52" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="palco">${TUTTI.map((g, i) => `<button class="copertina" data-n="${i}" aria-label="${g.nome}"><img src="${g.copertina}" alt="${g.nome}" draggable="false"></button>`).join('')}</div><button class="freccia" data-v="1" aria-label="gioco dopo"><svg viewBox="0 0 40 60"><path d="M10 8 L30 30 L10 52" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="g-sotto"><p id="gBreve"></p><div class="punti">${TUTTI.map((g, i) => `<button data-p="${i}" aria-label="${g.nome}"></button>`).join('')}</div></div>
       <div class="al-tavolo"><div class="s-tit"><h2>Al tavolo (${n})</h2>${this.finti(nf)}</div>
         <div class="faccine">${gs.map(([, g]) => `<div class="${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b></div>`).join('') || '<p class="vuoto">Inquadrate il codice con il telefono e sedetevi!</p>'}</div></div>`;
-    box.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { sbloccaAudio(); this.z.scegliGioco(b.dataset.g); }; });
+    // si gira con le frecce, trascinando o toccando una copertina di lato; quella al centro apre il gioco
+    const palco = box.querySelector('.palco'), cop = [...palco.children];
+    const posa = (tira = 0) => {
+      cop.forEach((e, i) => {
+        let d = ((((i - this.giostra) % N) + N) % N); if (d > N / 2) d -= N; d += tira;
+        const a = Math.abs(d), x = Math.sign(d) * (a <= 1 ? a * 322 : 322 + (a - 1) * 188), sc = Math.max(0.4, 1 - a * 0.2);
+        const prima = Number(e.dataset.x || 0); e.dataset.x = x;
+        e.classList.toggle('salta', Math.abs(prima - x) > 700); // passa dietro: niente corsa da un lato all'altro
+        e.style.transform = `translate(-50%,0) translateX(${x}px) scale(${sc})`; e.style.zIndex = 20 - Math.round(a * 2); e.style.opacity = a > 3.2 ? 0 : 1; e.style.filter = `brightness(${Math.max(0.45, 1 - a * 0.2)})`;
+        e.classList.toggle('centro', a < 0.5);
+      });
+      box.querySelector('#gBreve').innerHTML = `<b>${TUTTI[this.giostra].nome}</b> ${TUTTI[this.giostra].breve}`;
+      box.querySelectorAll('[data-p]').forEach((b, i) => b.classList.toggle('ora', i === this.giostra));
+    };
+    const gira = (d) => { this.giostra = (((this.giostra + d) % N) + N) % N; posa(); }, apri = () => { const G = TUTTI[this.giostra]; if (G.vai) { location.href = G.vai; return; } sbloccaAudio(); this.z.scegliGioco(G.id); };
+    let x0 = null, tirato = false;
+    const scala = () => palco.getBoundingClientRect().width / palco.offsetWidth;
+    palco.onpointerdown = (e) => { x0 = e.clientX; tirato = false; };
+    palco.onpointermove = (e) => { if (x0 === null) return; const d = (e.clientX - x0) / scala(); if (!tirato && Math.abs(d) > 14) { tirato = true; palco.setPointerCapture(e.pointerId); palco.classList.add('tira'); } if (tirato) posa(d / 300); };
+    palco.onpointerup = palco.onpointercancel = (e) => { if (x0 === null) return; const d = (e.clientX - x0) / scala(); x0 = null; palco.classList.remove('tira'); if (tirato) gira(Math.abs(d) < 60 ? 0 : -(Math.round(d / 300) || Math.sign(d))); };
+    cop.forEach((e, i) => { e.onclick = () => { if (tirato) { tirato = false; return; } if (i === this.giostra) apri(); else { this.giostra = i; posa(); } }; });
+    box.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => gira(Number(b.dataset.v)); });
+    box.querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { this.giostra = Number(b.dataset.p); posa(); }; });
+    document.onkeydown = (e) => { if (!this.S?.menu || this.S.fase === 'gioco' || /INPUT|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowLeft') gira(-1); else if (e.key === 'ArrowRight') gira(1); else if (e.key === 'Enter' && e.target === document.body) apri(); };
+    posa();
     this.legaFinti(box, nf);
   }
 

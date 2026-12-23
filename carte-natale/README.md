@@ -7,6 +7,9 @@ Giochi di carte da fare in famiglia: la **TV** (iPad o computer) è il tavolo co
 - **Minimo e massimo**: due mazzi da poker più quattro jolly. Due carte (una coperta), tre giri di puntata e carta, un cambio a pagamento, ultima puntata, dichiarazione segreta. Asso 1/11, figure 0/10, jolly 0/12.
 - **Las Vegas**: tre carte a testa e quattro coperte al centro; scommesse, poi si scopre una carta alla volta e si scartano quelle dello stesso valore. Metà piatto al punteggio più basso, metà al più alto; chi finisce le carte prende tutto. Fino a 10 giocatori un mazzo, oltre due.
 - **Perlina**: tre carte a testa e tre scoperte sul tavolo; con le proprie bisogna fare lo stesso totale. Servito, cambio (una posta) o carta da gestire (due poste), poi una puntata mai più alta del piatto. Perlina, tris, scala, punto, un punto sopra o sotto; con un pareggio o nessun vincitore il piatto resta e chi ha lasciato rientra pagando la puntata.
+- **Trentuno**: tre carte, contano solo quelle dello stesso seme (asso 11, figure 10). Si pesca o si prende lo scarto, poi si scarta. Chi bussa non gioca più: il giro arriva fino a lui, poi il più basso perde una vita (a pari merito, chi ha bussato). Con 31 perdono tutti gli altri.
+- **Bestia**: tre o cinque carte e una briscola. Chi gioca può cambiare le carte; obbligo di rispondere, superare e tagliare. Una fetta di piatto per presa; chi gioca senza prese rimette il piatto (con un tetto, modificabile).
+- **Sette e mezzo**: un giocatore tiene il banco, che gira ogni mano o passa con un reale. Re di denari matta; a pari punti vince il banco; il reale paga doppio.
 
 I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.
 

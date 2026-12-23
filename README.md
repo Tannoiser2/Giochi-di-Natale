@@ -118,5 +118,5 @@ nuovo, un importo oltre i 30 euro fuori elenco) lo dice la voce dell'iPad. Nelle
 
 ## Carte di Natale
 
-La cartella `carte-natale/` è un secondo gioco indipendente (Salta cavallo, Minimo e massimo) pubblicato insieme a questo:
+La cartella `carte-natale/` è un secondo gioco indipendente (Salta cavallo, Minimo e massimo, Sette e mezzo, Bestia, Trentuno, Las Vegas, Perlina) pubblicato insieme a questo:
 https://tannoiser2.github.io/Mercante-in-fiera/carte-natale/ - vedi [carte-natale/README.md](carte-natale/README.md).

@@ -36,6 +36,25 @@ const COP = {
     ${fig(av('lente'), 130, 430, 550)}
     <svg style="position:absolute;inset:0" width="800" height="1120">${Array.from({ length: 19 }, (_, i) => { const t = (i - 9) / 9; return `<circle cx="${400 + t * 330}" cy="${905 + 92 * (1 - t * t)}" r="${21 + 11 * (1 - Math.abs(t))}" fill="url(#pg)" stroke="#6b5a86" stroke-width="3"/>`; }).join('')}</svg>
     ${luci(20)}${titolo('Perlina', 130, 176, '#fff6e0', '#0b3a52')}${motto('I conti devono tornare!', '#0b3a52')}${cornice}`,
+  trentuno: `<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 62%,#e8a34a,#a4511c 45%,#4a1f0c)"></div>
+    <svg style="position:absolute;inset:0" width="800" height="1120">${Array.from({ length: 6 }, (_, i) => `<rect x="${i * 136 - 6}" y="0" width="132" height="1120" fill="#6b3414" opacity="${0.42 + (i % 2) * 0.16}"/><path d="M${i * 136 + 40} 0 Q${i * 136 + 60} 560 ${i * 136 + 34} 1120 M${i * 136 + 90} 0 Q${i * 136 + 76} 500 ${i * 136 + 96} 1120" stroke="#3a1a08" stroke-width="3" fill="none" opacity=".5"/>`).join('')}
+      <g transform="translate(400 520)"><circle r="150" fill="none" stroke="#1f5c3a" stroke-width="58"/>${Array.from({ length: 34 }, (_, i) => { const a = i * 2 * Math.PI / 34, r = 150 + (i % 3 - 1) * 24; return `<ellipse cx="${r * Math.cos(a)}" cy="${r * Math.sin(a)}" rx="34" ry="13" fill="${i % 2 ? '#2e8b57' : '#174a2e'}" transform="rotate(${i * 360 / 34 + 60} ${r * Math.cos(a)} ${r * Math.sin(a)})"/>`; }).join('')}${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return `<circle cx="${150 * Math.cos(a)}" cy="${150 * Math.sin(a)}" r="13" fill="#d3202f" stroke="#7a111b" stroke-width="3"/>`; }).join('')}</g></svg>
+    ${c(nap('d1'), 34, 470, 190, -17)}${c(nap('d10'), 576, 470, 190, 17)}
+    ${fig(av('martello'), 110, 410, 590)}
+    <div style="position:absolute;left:44px;top:858px;background:#fff6e0;color:#2b1300;font:900 48px Nunito;border-radius:26px;padding:10px 26px;border:5px solid #f2c14e;transform:rotate(-9deg);box-shadow:0 10px 18px #0008">Toc!</div><div style="position:absolute;right:44px;top:820px;background:#fff6e0;color:#2b1300;font:900 58px Nunito;border-radius:26px;padding:10px 26px;border:5px solid #f2c14e;transform:rotate(9deg);box-shadow:0 10px 18px #0008">Toc!</div>
+    ${luci(20)}${titolo('Trentuno', 118, 146)}<div style="position:absolute;left:0;right:0;top:268px;text-align:center;font:130px/1 Rye;color:#fff6e0;-webkit-text-stroke:12px #5a0d14;paint-order:stroke fill">31</div>${motto('Chi bussa alla porta?')}${cornice}`,
+  bestia: `<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 60%,#c4541d,#5a1710 46%,#1c0608)"></div>
+    <svg style="position:absolute;inset:0" width="800" height="1120">${[[90, 470, 1], [660, 440, 1.1], [180, 360, 0.7], [560, 350, 0.75], [60, 640, 0.8], [716, 620, 0.8]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-46 -8 Q-20 -30 -4 6 Q-26 14 -46 -8Z M46 -8 Q20 -30 4 6 Q26 14 46 -8Z" fill="#ffd23c"/><ellipse cx="-22" cy="-4" rx="5" ry="11" fill="#1c0608"/><ellipse cx="22" cy="-4" rx="5" ry="11" fill="#1c0608"/></g>`).join('')}
+      <path d="M0 1120 V770 L60 850 L96 740 L150 850 L196 760 L250 880 L300 800 L350 900 H450 L500 800 L550 880 L604 760 L650 850 L704 740 L740 850 L800 770 V1120Z" fill="#12040a"/></svg>
+    ${c(nap('c1'), 40, 560, 190, -20)}${c(nap('c3'), 130, 660, 190, -8)}${c(nap('b9'), 570, 560, 190, 20)}${c(nap('s10'), 480, 660, 190, 8)}
+    ${fig(av('disperato'), 100, 400, 600)}
+    <svg style="position:absolute;inset:0" width="800" height="1120"><g stroke="#ffe9c4" stroke-width="13" stroke-linecap="round" opacity=".92">${[0, 1, 2, 3].map((i) => `<path d="M${590 + i * 42} 800 q-30 74 -66 128"/>`).join('')}</g></svg>
+    ${luci(20)}${titolo('Bestia', 118, 184, '#ffcf4a', '#3a0508')}${motto('Una presa, o paghi!')}${cornice}`,
+  sette: `<div style="position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 58%,#0f5c7a 0 9deg,#0b4660 9deg 18deg)"></div><div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 58%,#ffe08a88,#0000 52%)"></div>${neve(40)}
+    ${c(nap('d7'), 40, 520, 215, -17)}${c(nap('d10'), 545, 520, 215, 17)}
+    ${fig(av('conta3'), 110, 425, 580)}
+    <div style="position:absolute;left:46px;top:830px;width:214px;height:214px;border-radius:50%;background:#c8202f;border:8px solid #ffe08a;box-shadow:0 12px 24px #000a;transform:rotate(-8deg);color:#fff6e0;font:900 134px/206px Nunito;text-align:center">7½</div>
+    ${luci(20)}${titolo('Sette<br>e mezzo', 100, 146, '#ffd75e', '#07293a')}<div style="position:absolute;right:44px;bottom:60px;background:#07293a;color:#fff6e0;font:900 35px Nunito;padding:11px 28px;border-radius:99px;border:4px solid #f2c14e">Carta... o stai?</div>${cornice}`,
 };
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 1120 } });
 const ff = (n, f) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${b64(`${R}../font/${f}.woff2`)});font-weight:200 1000}`;
