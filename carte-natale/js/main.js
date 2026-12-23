@@ -35,7 +35,7 @@ async function tv() {
       if (!(riprendi && await z.riprendi(vecchia))) await z.nuovaStanza();
     } catch (e) { errore(e); return; }
     const nb = Number(q.get('bot') || 0);
-    if (nb && !riprendi) z.aggiungiBot(nb);
+    if (nb && !riprendi) z.impostaFinti(nb);
     setVoce(z.S.cfg.voce !== false);
     impostaVoce({ nome: z.S.cfg.voceNome || '', vel: 1.05, tono: 1 });
   };

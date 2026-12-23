@@ -7,6 +7,7 @@ import { GIOCHI, GIOCO } from './giochi/elenco.js';
 import { parla, zitto, suona } from './suoni.js';
 
 const SALVA = 'cdn_partita';
+const FINTI = ['Nonna Pina', 'Zio Gino', 'Zia Carla', 'Nonno Beppe', 'Cugino Leo', 'Marta', 'Zia Rosa', 'Tonino', 'Lucia', 'Nando', 'Ada', 'Ciro', 'Gina', 'Ugo', 'Pia', 'Remo'];
 class Interrotto extends Error {}
 
 export class Mazziere {
@@ -90,7 +91,8 @@ export class Mazziere {
       if (S.giocatori[uid].chiesto !== nome) { Object.assign(S.giocatori[uid], { nome: unico(), chiesto: nome }); this.dopoGiocatori(); }
       return;
     }
-    if (Object.keys(S.giocatori).length >= MAX_GIOCATORI) return;
+    // a tavolo pieno un ospite vero prende il posto di un finto
+    if (Object.keys(S.giocatori).length >= MAX_GIOCATORI) { const f = this.finti().length; if (!g.bot && f && S.fase !== 'gioco') this.impostaFinti(f - 1); else return; }
     const usati = Object.values(S.giocatori).map((x) => x.colore);
     S.giocatori[uid] = { nome: unico(), chiesto: nome, colore: COLORI.find((c) => !usati.includes(c)) || COLORI[0], ord: Math.max(-1, ...Object.values(S.giocatori).map((x) => x.ord)) + 1, bot: !!g.bot };
     S.conti[uid] ??= 0;
@@ -111,16 +113,30 @@ export class Mazziere {
   togli(uid) {
     const S = this.S;
     if (S.fase === 'gioco') return;
+    if (S.giocatori[uid].bot) {
+      if (this.finti().length === 1) { this.impostaFinti(0); return; }
+      delete S.giocatori[uid]; delete S.conti[uid]; this.fotografa(); this.salva(); return;
+    }
     // chi ha soldi in ballo resta nei conti della serata: si mette solo a riposo
     if (S.conti[uid]) { S.giocatori[uid].riposo = true; } else { delete S.giocatori[uid]; delete S.conti[uid]; this.rete.remove(`${this.p}/giocatori/${uid}`); }
     this.dopoGiocatori();
   }
   riposo(uid, v = !this.S.giocatori[uid]?.riposo) { const g = this.S.giocatori[uid]; if (g) { g.riposo = v; this.dopoGiocatori(); } }
-  aggiungiBot(n) {
-    ['Nonna Pina', 'Zio Gino', 'Zia Carla', 'Nonno Beppe', 'Cugino Leo', 'Marta', 'Zia Rosa', 'Tonino', 'Lucia', 'Nando', 'Ada', 'Ciro', 'Gina', 'Ugo', 'Pia', 'Remo']
-      .slice(0, n).forEach((nome, i) => this.nuovoGiocatore('bot' + (i + 1), { nome, bot: true }));
+  // Giocatori finti per le prove. Prima di farli sedere si mettono da parte i conti veri della serata:
+  // quando se ne va l'ultimo finto tornano quelli, e le partite di prova non contano.
+  finti() { return this.ordine().filter((u) => this.S.giocatori[u].bot); }
+  impostaFinti(n) {
+    const S = this.S;
+    if (S.fase === 'gioco') return;
+    const ci = this.finti(), veri = Object.keys(S.giocatori).length - ci.length;
+    n = Math.max(0, Math.min(MAX_GIOCATORI - veri, n));
+    if (n && !ci.length) S.contiVeri = { ...S.conti };
+    for (const u of ci.slice(n)) { delete S.giocatori[u]; delete S.conti[u]; }
+    for (let i = 1, k = ci.length; k < n; i++) if (!S.giocatori['bot' + i]) { this.nuovoGiocatore('bot' + i, { nome: FINTI[i - 1], bot: true }); k++; }
+    if (!n && S.contiVeri) { for (const u of Object.keys(S.conti)) S.conti[u] = S.contiVeri[u] || 0; delete S.contiVeri; S.ultimo = null; }
+    this.fotografa();
+    this.salva();
   }
-  togliBot() { for (const u of this.ordine()) if (this.S.giocatori[u].bot) this.togli(u); }
 
   // ---------------------------------------------------------------- soldi
   paga(uid, c) { const S = this.S; S.conti[uid] -= c; S.piatto += c; S.versato[uid] = (S.versato[uid] || 0) + c; }

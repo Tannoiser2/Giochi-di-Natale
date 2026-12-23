@@ -18,8 +18,13 @@ const vista = { aggiorna(S) {
   const m = S.m; if (m?.mani) { const c = Object.entries(m.mani).flatMap(([u, h]) => m.fuori.includes(u) ? [] : (h.prime || [h.coperta, ...h.scoperte])); if (new Set(c).size !== c.length) errs.push('carte doppie'); if (m.fase === 'esito' && !m.esito.solo) for (const u of m.fila) if (!m.fuori.includes(u) && m.mani[u].scoperte.length !== 4) errs.push('non 5 carte'); if (JSON.stringify(S).length > 30000) errs.push('stato grande'); }
   if (m?.carte) { const c = Object.values(m.carte); if (new Set(c).size !== c.length) errs.push('doppie salta'); } }, mazziere() {}, evento(e) { ev[e.tipo] = (ev[e.tipo] || 0) + 1; } };
 const dormi = (ms) => new Promise((r) => vero(r, ms));
+{ // finti: i conti veri tornano, l'ospite vero prende il posto di un finto
+  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.di = async () => {}; z.nuovoGiocatore('a', { nome: 'A' }); z.nuovoGiocatore('b', { nome: 'B' }); z.S.conti.a = 300; z.S.conti.b = -300;
+  z.impostaFinti(20); ok(Object.keys(z.S.giocatori).length === 16, 'pieno'); z.S.conti.a = 0; z.S.conti.bot1 = 100; z.S.conti.b = -100;
+  z.nuovoGiocatore('c', { nome: 'C' }); ok(z.S.giocatori.c && z.finti().length === 13, 'posto'); z.togli('bot2'); ok(z.finti().length === 12, 'togli'); z.impostaFinti(13); ok(z.finti().length === 13, 'riaggiungi');
+  z.impostaFinti(0); ok(z.S.conti.a === 300 && z.S.conti.b === -300 && z.S.conti.c === 0 && !z.S.contiVeri, 'conti veri'); console.log('finti ok'); }
 for (const n of [2, 3, 7, 12, 16]) for (const g of ['salta', 'minmax']) {
-  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.aggiungiBot(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10;
+  const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10;
   z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};
   const N = g === 'salta' ? 25 : 1;
   for (let i = 0; i < N; i++) { z.inizia(); if (g === 'minmax') { const t = Date.now(); while (Date.now() - t < 5000 && !errs.length) await dormi(20); const k = z.S.m?.nMano; 

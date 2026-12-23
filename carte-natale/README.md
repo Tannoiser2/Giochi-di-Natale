@@ -12,7 +12,7 @@ I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.
 Un file in `js/giochi/` con `prepara`, `mano`, `tv`, `evento`, `tel`, `opzioni`, `regole`, poi una riga in `js/giochi/elenco.js`. Stanza, soldi, domande ai telefoni, pausa e ripresa sono in `js/mazziere.js`.
 
 ## Prove
-Dalla radice del repo `python3 -m http.server 8765`, poi `carte-natale/?tv&rete=locale&bot=8` (finti, senza telefoni).
+Dalla radice del repo `python3 -m http.server 8765`, poi `carte-natale/?tv&rete=locale&bot=8` (finti, senza telefoni; si aggiungono anche dalla sala con «Finti per prova»).
 `node tests/logica.mjs` (solo regole), `node tests/prova.mjs cartella minmax 8` (schermate, serve playwright), `python3 tools/controlla_glifi.py`.
 
 ## Rete e materiali
