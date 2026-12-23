@@ -40,8 +40,12 @@ export class VistaTV {
     this.S = S;
     const gioca = S.fase === 'gioco', G = GIOCO[S.gioco];
     this.$('scena').classList.toggle('in-gioco', gioca);
-    this.se('ins', S.fase + S.gioco, () => { this.$('insegna').innerHTML = gioca ? `<h1>${G.nome}</h1>` : '<h1>Carte di Natale</h1>'; });
-    this.se('mini', S.codice + gioca, () => { this.$('mini').innerHTML = gioca ? `<div class="qr">${qrSvg(this.link(S))}</div><div class="mini-cod"><small>per entrare</small><b>${S.codice}</b></div><div id="lato"></div>` : ''; this.ch.lato = ''; this.$('mini').classList.toggle('vis', gioca); });
+    this.se('ins', S.fase + S.gioco + S.menu, () => { this.$('insegna').innerHTML = `<h1>${gioca || !S.menu ? G.nome : 'Carte di Natale'}</h1>`; });
+    this.se('mini', S.codice + gioca, () => {
+      const url = this.link(S).replace(/^https?:\/\//, '').replace(/\?.*/, '');
+      this.$('mini').innerHTML = `<div class="qr">${qrSvg(this.link(S))}</div><div class="mini-cod"><small>${gioca ? 'per entrare' : 'Inquadra e siediti'}</small><b>${S.codice}</b>${gioca ? '' : `<span class="url">${esc(url)}</span>`}</div><div id="lato"></div>`;
+      this.$('mini').classList.add('vis'); this.ch.lato = '';
+    });
     if (gioca) { const h = G.lato?.(S) || ''; this.se('lato', h, () => { this.$('lato').innerHTML = h; }); }
     this.comandi(S);
     this.sala(S);
@@ -71,47 +75,66 @@ export class VistaTV {
     });
   }
 
-  // ------------------------------------------------------------- sala d'attesa
+  // ------------------------------------------------------------- menu dei giochi e pagina del gioco scelto
   sala(S) {
     const box = this.$('sala');
     box.classList.toggle('vis', S.fase !== 'gioco');
     if (S.fase === 'gioco') { this.ch.sala = ''; return; }
-    const gs = this.z ? this.z.ordine().map((u) => [u, S.giocatori[u]]) : Object.entries(S.giocatori), voci = elencoVoci(), G = GIOCO[S.gioco], c = S.cfg[S.gioco];
-    const n = gs.filter(([, g]) => !g.riposo).length, nf = gs.filter(([, g]) => g.bot).length;
-    this.se('sala', JSON.stringify([S.cfg, S.gioco, S.giocatori, S.conti, S.ultimo, voci.length, voceInUso()]), () => {
-      const riga = (t, v, k) => `<div class="riga"><span>${t}</span><button data-k="${k}" data-d="-1">meno</button><b>${v}</b><button data-k="${k}" data-d="1">più</button></div>`;
-      const ult = S.ultimo ? `<div class="ultimo">Ultima partita: ${Object.entries(S.ultimo.vincite).map(([u, v]) => `<b>${esc(S.giocatori[u]?.nome || '')}</b> ${euro(v)}`).join(', ')}</div>` : '';
-      box.innerHTML = `<section class="s-gioc"><div class="s-qr"><div class="qr">${qrSvg(this.link(S))}</div><div><small>Inquadra e siediti</small><b class="cod">${S.codice}</b><span class="url">${esc(this.link(S).replace(/^https?:\/\//, '').replace(/\?.*/, ''))}</span></div></div>
-          <div class="s-tit"><h2>Al tavolo (${n})</h2><div class="finti"><span>Finti per prova</span><button data-f="-1">meno</button><b>${nf}</b><button data-f="1">più</button></div></div><div class="elenco ${gs.length > 8 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-u="${u}">${g.riposo ? 'rimetti' : 'togli'}</button></div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
-        <section class="s-gioco"><div class="scelta">${GIOCHI.map((g) => `<button class="gio ${g.id === S.gioco ? 'sel' : ''}" data-g="${g.id}"><span class="cop"><img src="${g.copertina[0]}" alt=""><img src="${g.copertina[1]}" alt=""></span><b>${g.nome}</b><small>${g.breve}</small></button>`).join('')}</div>
-          <ul class="regole">${G.regole.map((r) => `<li>${r}</li>`).join('')}</ul>
-          <div class="opz">${G.opzioni.map((o) => riga(o.t, o.f(c[o.k]), 'g:' + o.k)).join('')}
-            ${riga('Tempo per decidere', S.cfg.tempo ? S.cfg.tempo + ' secondi' : 'senza limite', 'tempo')}${riga('Ritmo', { 0.75: 'calmo', 1: 'normale', 1.5: 'svelto' }[S.cfg.ritmo], 'ritmo')}
-            <div class="riga"><span>Voce</span>${voci.length ? `<select id="voce">${voci.map((v) => `<option ${v.name === voceInUso() ? 'selected' : ''} value="${esc(v.name)}">${esc(v.name.replace(/\s*\(.*$/, ''))}</option>`).join('')}</select>` : '<b>nessuna voce italiana</b>'}<button id="prova">prova</button></div></div>
-          <button class="via" id="via" ${n < G.min ? 'disabled' : ''}>${n < G.min ? `Servono almeno ${G.min} giocatori` : 'Si gioca!'}</button></section>`;
-      box.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => (S.giocatori[b.dataset.u].riposo ? this.z.riposo(b.dataset.u, false) : this.z.togli(b.dataset.u)); });
-      box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => this.z.impostaFinti(nf + Number(b.dataset.f)); });
-      box.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => this.z.scegliGioco(b.dataset.g); });
-      box.querySelectorAll('[data-k]').forEach((b) => {
-        b.onclick = () => {
-          const k = b.dataset.k, d = Number(b.dataset.d);
-          const vai = (l, v) => l[Math.max(0, Math.min(l.length - 1, l.indexOf(v) + d))];
-          if (k === 'tempo') this.z.cfg(k, vai([0, 20, 30, 45, 60, 90], S.cfg.tempo));
-          else if (k === 'ritmo') this.z.cfg(k, vai([0.75, 1, 1.5], S.cfg.ritmo));
-          else {
-            const o = G.opzioni.find((x) => 'g:' + x.k === k), v = vai(o.val, this.S.cfg[S.gioco][o.k]);
-            this.z.cfgGioco(o.k, v);
-            const m = this.S.cfg[S.gioco]; // la massima non può stare sotto la minima
-            if (m.quotaMax < m.quotaMin) this.z.cfgGioco(o.k === 'quotaMin' ? 'quotaMax' : 'quotaMin', v);
-          }
-        };
-      });
-      box.querySelector('#via').onclick = () => { sbloccaAudio(); sbloccaVoce(); this.z.inizia(); };
-      const s = box.querySelector('#voce');
-      const prova = () => { sbloccaAudio(); zitto(); parla('Hop! Il cavallo fa saltare lo scambio!'); };
-      if (s) s.onchange = () => { impostaVoce({ nome: s.value }); this.z.cfg('voceNome', s.value); prova(); };
-      box.querySelector('#prova').onclick = prova;
+    const voci = elencoVoci();
+    this.se('sala', JSON.stringify([S.menu, S.cfg, S.gioco, S.giocatori, S.conti, S.ultimo, voci.length, voceInUso()]), () => { if (S.menu) this.menu(S, box); else this.pagina(S, box, voci); });
+  }
+  gente(S) { const gs = this.z ? this.z.ordine().map((u) => [u, S.giocatori[u]]) : Object.entries(S.giocatori); return { gs, n: gs.filter(([, g]) => !g.riposo).length, nf: gs.filter(([, g]) => g.bot).length }; }
+  finti(nf) { return `<div class="finti"><span>Finti per prova</span><button data-f="-1">meno</button><b>${nf}</b><button data-f="1">più</button></div>`; }
+  legaFinti(box, nf) { box.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => this.z.impostaFinti(nf + Number(b.dataset.f)); }); }
+
+  menu(S, box) {
+    const { gs, n, nf } = this.gente(S);
+    const N = GIOCHI.length, col = N <= 5 ? N : Math.ceil(N / 2), w = Math.min(396, (1370 - (col - 1) * 22) / col, N > 5 ? (640 - 22) / 2 / 1.4 : 999);
+    box.className = 'sala vis a-menu';
+    box.innerHTML = `<h2 class="che">Scegli il gioco</h2>
+      <div class="copertine" style="grid-template-columns:repeat(${col},${w}px)">${GIOCHI.map((g, i) => `<button class="copertina" data-g="${g.id}" aria-label="${g.nome}" style="--i:${i}"><img src="${g.copertina}" alt="${g.nome}" draggable="false"></button>`).join('')}</div>
+      <div class="altri"><span>Altri giochi di Natale</span>
+        <a href="../?tv"><img src="../img/locandina.webp" alt=""><b>Mercante in Fiera</b></a><a href="../scarabocchio/?tv"><img src="../scarabocchio/img/copertina.webp" alt=""><b>Scarabocchio</b></a></div>
+      <div class="al-tavolo"><div class="s-tit"><h2>Al tavolo (${n})</h2>${this.finti(nf)}</div>
+        <div class="faccine">${gs.map(([, g]) => `<div class="${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b></div>`).join('') || '<p class="vuoto">Inquadrate il codice con il telefono e sedetevi!</p>'}</div></div>`;
+    box.querySelectorAll('[data-g]').forEach((b) => { b.onclick = () => { sbloccaAudio(); this.z.scegliGioco(b.dataset.g); }; });
+    this.legaFinti(box, nf);
+  }
+
+  pagina(S, box, voci) {
+    const { gs, n, nf } = this.gente(S), G = GIOCO[S.gioco], c = S.cfg[S.gioco];
+    const riga = (t, v, k) => `<div class="riga"><span>${t}</span><button data-k="${k}" data-d="-1">meno</button><b>${v}</b><button data-k="${k}" data-d="1">più</button></div>`;
+    const ult = S.ultimo ? `<div class="ultimo">Ultima partita: ${Object.entries(S.ultimo.vincite).map(([u, v]) => `<b>${esc(S.giocatori[u]?.nome || '')}</b> ${euro(v)}`).join(', ')}</div>` : '';
+    box.className = 'sala vis a-pagina';
+    box.innerHTML = `<div class="p-cop"><img src="${G.copertina}" alt="${G.nome}"><button class="cambia" id="menu">Cambia gioco</button></div>
+      <section class="p-reg"><h2>Come si gioca</h2><ul class="regole">${G.regole.map((r) => `<li>${r}</li>`).join('')}</ul></section>
+      <section class="p-opz"><h2>Opzioni</h2><div class="opz">${G.opzioni.map((o) => riga(o.t, o.f(c[o.k]), 'g:' + o.k)).join('')}
+        ${riga('Tempo per decidere', S.cfg.tempo ? S.cfg.tempo + ' secondi' : 'senza limite', 'tempo')}${riga('Ritmo', { 0.75: 'calmo', 1: 'normale', 1.5: 'svelto' }[S.cfg.ritmo], 'ritmo')}
+        <div class="riga"><span>Voce</span>${voci.length ? `<select id="voce">${voci.map((v) => `<option ${v.name === voceInUso() ? 'selected' : ''} value="${esc(v.name)}">${esc(v.name.replace(/\s*\(.*$/, ''))}</option>`).join('')}</select>` : '<b>nessuna voce italiana</b>'}<button id="prova">prova</button></div></div></section>
+      <section class="p-gioc"><div class="s-tit"><h2>Al tavolo (${n})</h2>${this.finti(nf)}</div>
+        <div class="elenco ${gs.length > 7 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-u="${u}">${g.riposo ? 'rimetti' : 'togli'}</button></div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
+      <button class="via" id="via" ${n < G.min ? 'disabled' : ''}>${n < G.min ? `Servono almeno ${G.min} giocatori` : 'Si gioca!'}</button>`;
+    box.querySelector('#menu').onclick = () => this.z.apriMenu();
+    box.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => (S.giocatori[b.dataset.u].riposo ? this.z.riposo(b.dataset.u, false) : this.z.togli(b.dataset.u)); });
+    this.legaFinti(box, nf);
+    box.querySelectorAll('[data-k]').forEach((b) => {
+      b.onclick = () => {
+        const k = b.dataset.k, d = Number(b.dataset.d);
+        const vai = (l, v) => l[Math.max(0, Math.min(l.length - 1, l.indexOf(v) + d))];
+        if (k === 'tempo') this.z.cfg(k, vai([0, 20, 30, 45, 60, 90], S.cfg.tempo));
+        else if (k === 'ritmo') this.z.cfg(k, vai([0.75, 1, 1.5], S.cfg.ritmo));
+        else {
+          const o = G.opzioni.find((x) => 'g:' + x.k === k), v = vai(o.val, this.S.cfg[S.gioco][o.k]);
+          this.z.cfgGioco(o.k, v);
+          const m = this.S.cfg[S.gioco]; // la massima non può stare sotto la minima
+          if (m.quotaMax < m.quotaMin) this.z.cfgGioco(o.k === 'quotaMin' ? 'quotaMax' : 'quotaMin', v);
+        }
+      };
     });
+    box.querySelector('#via').onclick = () => { sbloccaAudio(); sbloccaVoce(); this.z.inizia(); };
+    const s = box.querySelector('#voce'), prova = () => { sbloccaAudio(); zitto(); parla('Hop! Il cavallo fa saltare lo scambio!'); };
+    if (s) s.onchange = () => { impostaVoce({ nome: s.value }); this.z.cfg('voceNome', s.value); prova(); };
+    box.querySelector('#prova').onclick = prova;
   }
 
   // ------------------------------------------------------------- conti della serata

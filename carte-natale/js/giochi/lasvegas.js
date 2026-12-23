@@ -304,7 +304,7 @@ function tel(S, me) {
 }
 
 export default {
-  id: 'lasvegas', nome: 'Las Vegas', min: 2, copertina: ['mazzi/napoletane/d1.webp', 'mazzi/napoletane/s10.webp'],
+  id: 'lasvegas', nome: 'Las Vegas', min: 2, copertina: 'img/cop_lasvegas.webp',
   breve: 'Scarta tutto e prendi il piatto.',
   cfg: { invito: 50, quotaMin: 50, quotaMax: 200, rilanci: 2 },
   opzioni: [

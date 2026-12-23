@@ -4,7 +4,7 @@ import { euro, euroSegno } from './dati.js';
 import { esc, coriandoli, schermoAcceso, toast } from './comuni.js';
 import { suona, sbloccaAudio } from './suoni.js';
 import { faccia, IDFACCE, registraFoto, fotoValida } from './facce.js';
-import { GIOCO } from './giochi/elenco.js';
+import { GIOCO, GIOCHI } from './giochi/elenco.js';
 
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ok */ } } };
 
@@ -137,8 +137,9 @@ export class Telefono {
     if (S.fase === 'gioco' && S.m) v = GIOCO[S.gioco].tel(S, this.me, this.sel);
     else {
       const G = GIOCO[S.gioco], w = S.ultimo?.vincite[this.me];
-      v = { alto: `${w ? `<div class="avviso oro">Hai vinto ${euro(w)}!</div>` : ''}<div class="avviso">${io.riposo ? 'Sei a riposo: non giochi le prossime partite.' : 'Sei al tavolo! Quando siete tutti, si parte dalla TV.'}</div>`,
-        carte: `<div class="reg"><h2>${G.nome}</h2><ul>${G.regole.map((r) => `<li>${r}</li>`).join('')}</ul></div>`,
+      const copertine = `<div class="cop-tel">${GIOCHI.map((g) => `<img src="${g.copertina}" alt="${g.nome}">`).join('')}</div>`;
+      v = { alto: `${w ? `<div class="avviso oro">Hai vinto ${euro(w)}!</div>` : ''}<div class="avviso">${io.riposo ? 'Sei a riposo: non giochi le prossime partite.' : S.menu ? 'Sei al tavolo! Sulla TV si sceglie il gioco.' : 'Sei al tavolo! Quando siete tutti, si parte dalla TV.'}</div>`,
+        carte: S.menu ? copertine : `<div class="reg"><h2>${G.nome}</h2><ul>${G.regole.map((r) => `<li>${r}</li>`).join('')}</ul></div>`,
         sotto: `<button class="b ${io.riposo ? 'oro' : 'chiaro'}" data-riposo="${io.riposo ? 0 : 1}">${io.riposo ? 'Torno a giocare' : 'Questa la salto'}</button>` };
     }
     if (S.pausa) v = { ...v, alto: '<div class="avviso oro">In pausa</div>' };

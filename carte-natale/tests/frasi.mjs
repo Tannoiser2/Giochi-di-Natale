@@ -7,7 +7,7 @@ let n = 0, err = 0; const no = (t) => { err++; console.log('ERRORE', t); };
 const D = { nome: 'Stefano', altro: 'Giada', cifra: 250, k: 3, h: 40, carta: 'x' }, usati = new Set(), pose = new Set();
 const cod = ['js/mazziere.js', 'js/giochi/salta.js', 'js/giochi/minmax.js', 'js/giochi/lasvegas.js'].map((f) => fs.readFileSync(R + f, 'utf8')).join('\n');
 for (const [t, [P, F]] of Object.entries(FRASI)) {
-  if (!cod.includes(`'${t}'`)) no('tipo mai usato ' + t);
+  if (!cod.includes(`'${t}'`) && !t.startsWith('scelto_')) no('tipo mai usato ' + t);
   for (const p of P) { pose.add(p); if (!fs.existsSync(`${R}../avatar/${p}.webp`)) no('posa ' + p); }
   for (const f of F) { n++; for (const m of f.matchAll(/\{(\w+)\}/g)) if (!(m[1] in D)) no(f); }
 }

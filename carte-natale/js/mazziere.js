@@ -34,7 +34,7 @@ export class Mazziere {
     const cfg = { voce: true, ritmo: 1, tempo: 0, ...(salvate.cfg || {}) };
     for (const g of GIOCHI) cfg[g.id] = { ...g.cfg, ...(cfg[g.id] || {}) };
     this.S = {
-      v: 1, app: 'carte', codice, fase: 'sala', gioco: salvate.gioco && GIOCO[salvate.gioco] ? salvate.gioco : GIOCHI[0].id, cfg,
+      v: 1, app: 'carte', codice, fase: 'sala', menu: true, gioco: salvate.gioco && GIOCO[salvate.gioco] ? salvate.gioco : GIOCHI[0].id, cfg,
       giocatori: {}, conti: {}, versato: {}, piatto: 0, m: null, chiedi: null, nq: 0, partite: 0, ultimo: null,
       mazziere: { testo: '', posa: 'saluta', n: 0 }, ev: [], evn: 0, pausa: false,
     };
@@ -260,7 +260,8 @@ export class Mazziere {
   salvaCfg() { try { localStorage.setItem('cdn_cfg', JSON.stringify({ gioco: this.S.gioco, cfg: this.S.cfg })); } catch (e) { /* ok */ } }
   cfg(k, v) { this.S.cfg[k] = v; this.salvaCfg(); this.dopoCfg(); }
   cfgGioco(k, v) { this.S.cfg[this.S.gioco][k] = v; this.salvaCfg(); this.dopoCfg(); }
-  scegliGioco(id) { if (this.S.fase !== 'gioco' && GIOCO[id]) { this.S.gioco = id; this.salvaCfg(); this.dopoCfg(); } }
+  scegliGioco(id) { if (this.S.fase !== 'gioco' && GIOCO[id]) { this.S.gioco = id; this.S.menu = false; this.salvaCfg(); this.dopoCfg(); this.zittisci(); this.di('scelto_' + id); } }
+  apriMenu() { if (this.S.fase !== 'gioco') { this.S.menu = true; this.S.ultimo = null; this.dopoCfg(); this.zittisci(); this.di('menu'); } }
   dopoCfg() { if (this.S.fase !== 'gioco') this.fotografa(); this.salva(); }
   pausa(v = !this.S.pausa) { this.S.pausa = v; if (v) this.zittisci(); this.salva(); }
   saltaAvanti() { this.avanti = true; this.zittisci(); }

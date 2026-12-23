@@ -262,7 +262,7 @@ function tel(S, me) {
 }
 
 export default {
-  id: 'salta', nome: 'Salta cavallo', min: 2, copertina: ['mazzi/napoletane/c9.webp', 'mazzi/napoletane/d10.webp'],
+  id: 'salta', nome: 'Salta cavallo', min: 2, copertina: 'img/cop_salta.webp',
   breve: 'Una carta, tre vite. La più bassa perde.',
   cfg: { quota: 100, vite: 3, vitaPaga: true, reChiude: false },
   opzioni: [

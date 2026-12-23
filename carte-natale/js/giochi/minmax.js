@@ -483,7 +483,7 @@ function carteMie(h, s = null, tocco = false) {
 }
 
 export default {
-  id: 'minmax', nome: 'Minimo e massimo', min: 2, copertina: ['mazzi/poker/c1.webp', 'mazzi/poker/j1.webp'],
+  id: 'minmax', nome: 'Minimo e massimo', min: 2, copertina: 'img/cop_minmax.webp',
   breve: 'Cinque carte, puntate e un bluff finale.',
   cfg: { quotaMin: 50, quotaMax: 200, invito: 0, rilancio: true, dichiara: 'segreta' },
   opzioni: [
