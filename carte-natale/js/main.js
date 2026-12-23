@@ -1,5 +1,6 @@
 // Avvio: TV del mazziere (?tv), telefono del giocatore (?s=CODICE) oppure pagina iniziale.
 import { creaRete } from './rete.js';
+import { daCasa, aperto, alPrimoTocco } from '../../js/avvio.js';
 import { telecomando } from '../../js/telecomando.js';
 import { esc, schermoAcceso } from './comuni.js';
 import { sbloccaAudio, sbloccaVoce, setVoce, impostaVoce } from './suoni.js';
@@ -18,35 +19,24 @@ function errore(e) {
 }
 
 async function tv() {
+  const come = daCasa(q, SCELTO);
+  if (!come) return;
   telecomando();
   document.body.classList.add('modo-tv');
   const [{ VistaTV }, { Mazziere }] = await Promise.all([import('./tv.js'), import('./mazziere.js')]);
   const rete = creaRete();
   await rete.init();
-  const f = Mazziere.salvata();
-  const vecchia = f && Date.now() - f.t < 24 * 3600e3 && Object.keys(f.S.giocatori).length ? f : null;
-  radice.innerHTML = `<div class="ben inizio-tv"><img ${/^[a-z]+$/.test(SCELTO || '') ? `class="cop-inizio" src="img/cop_${SCELTO}.webp"` : 'src="../avatar/carta.webp"'} alt=""><div>${TITOLO}<div class="box">
-    <p>Collega questo schermo alla TV e alza il volume.</p>
-    ${vecchia ? `<button class="b oro" id="riprendi">Riprendi il tavolo ${esc(vecchia.codice)}</button>` : ''}
-    <button class="b ${vecchia ? 'chiaro' : 'oro'}" id="nuova">Apri un nuovo tavolo</button></div>${altri()}</div></div>`;
-  const via = (riprendi) => async () => {
-    sbloccaAudio(); sbloccaVoce(); schermoAcceso();
-    const d = document.documentElement;
-    try { await (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); } catch (e) { /* ok */ }
-    const vista = new VistaTV(radice), z = new Mazziere(rete, vista);
-    vista.z = z; window.mazziere = z;
-    try {
-      if (!(riprendi && await z.riprendi(vecchia))) await z.nuovaStanza();
-    } catch (e) { errore(e); return; }
-    if (SCELTO && !(riprendi && z.S.fase === 'gioco')) z.scegliGioco(SCELTO);
-    const nb = Number(q.get('bot') || 0);
-    if (nb && !riprendi) z.impostaFinti(nb);
-    setVoce(z.S.cfg.voce !== false);
-    impostaVoce({ nome: z.S.cfg.voceNome || '', vel: 1.05, tono: 1 });
-  };
-  radice.querySelector('#nuova').onclick = via(false);
-  const r = radice.querySelector('#riprendi');
-  if (r) r.onclick = via(true);
+  sbloccaAudio(); schermoAcceso(); alPrimoTocco(() => { sbloccaAudio(); sbloccaVoce(); schermoAcceso(); });
+  const vista = new VistaTV(radice), z = new Mazziere(rete, vista);
+  vista.z = z; window.mazziere = z;
+  const ripreso = come === 'riprendi' && await z.riprendi(Mazziere.salvata());
+  if (!ripreso) await z.nuovaStanza();
+  if (!(ripreso && z.S.fase === 'gioco')) z.scegliGioco(SCELTO || z.S.gioco);
+  const nb = Number(q.get('bot') || 0);
+  if (nb && !ripreso) z.impostaFinti(nb);
+  setVoce(z.S.cfg.voce !== false);
+  impostaVoce({ nome: z.S.cfg.voceNome || '', vel: 1.05, tono: 1 });
+  aperto(q);
 }
 
 async function telefono(codice) {

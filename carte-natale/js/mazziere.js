@@ -271,7 +271,8 @@ export class Mazziere {
   cfg(k, v) { this.S.cfg[k] = v; this.salvaCfg(); this.dopoCfg(); }
   cfgGioco(k, v) { this.S.cfg[this.S.gioco][k] = v; this.salvaCfg(); this.dopoCfg(); }
   scegliGioco(id) { if (this.S.fase !== 'gioco' && GIOCO[id]) { if (id !== this.S.gioco) for (const g of Object.values(this.S.giocatori)) if (g.riposo === 'gioco') g.riposo = false; this.S.gioco = id; this.S.menu = false; this.salvaCfg(); this.dopoCfg(); this.zittisci(); this.di('scelto_' + id); } }
-  apriMenu() { if (this.S.fase !== 'gioco') { this.S.menu = true; this.S.ultimo = null; this.dopoCfg(); this.zittisci(); this.di('menu'); } }
+  // «Cambia gioco»: il tavolo resta aperto con giocatori e conti, e si torna alla pagina principale a scegliere
+  apriMenu() { if (this.S.fase === 'gioco') return; this.S.menu = true; this.S.ultimo = null; this.dopoCfg(); this.zittisci(); setTimeout(() => this.vista.casa?.(), 350); }
   dopoCfg() { if (this.S.fase !== 'gioco') this.fotografa(); this.salva(); }
   pausa(v = !this.S.pausa) { this.S.pausa = v; if (v) this.zittisci(); this.salva(); }
   saltaAvanti() { this.avanti = true; this.zittisci(); }

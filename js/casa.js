@@ -1,11 +1,14 @@
-// Pagina principale dei Giochi di Natale: si sceglie il gioco da aprire sulla TV oppure si entra col codice dal telefono.
+// Pagina principale dei Giochi di Natale: si sceglie il gioco, si apre o si riprende il tavolo, oppure si entra col codice dal telefono.
 import { telecomando } from './telecomando.js';
+import { qrSvg } from '../carte-natale/js/comuni.js';
 import { GIOCHI } from '../carte-natale/js/giochi/elenco.js';
 
 const TUTTI = [
-  { nome: 'Mercante in Fiera', breve: 'L\'asta delle carte, con il banditore che vi stuzzica.', cop: 'mercante/img/locandina.webp', vai: 'mercante/?tv' },
-  { nome: 'Scarabocchio', breve: 'Il telefono senza fili disegnato: più siete, meglio è.', cop: 'scarabocchio/img/copertina.webp', vai: 'scarabocchio/?tv' },
-  ...GIOCHI.map((g) => ({ nome: g.nome, breve: g.breve, cop: 'carte-natale/' + g.copertina, vai: `carte-natale/?tv&gioco=${g.id}` })),
+  { id: 'mercante', dove: 'mercante', nome: 'Mercante in Fiera', breve: 'L\'asta delle carte, con il banditore che vi stuzzica.', cop: 'mercante/img/locandina.webp' },
+  { id: 'scarabocchio', dove: 'scarabocchio', nome: 'Scarabocchio', breve: 'Il telefono senza fili disegnato: più siete, meglio è.', cop: 'scarabocchio/img/copertina.webp' },
+  // ha un repo e un sito suoi: qui c'è solo il collegamento
+  { id: 'febbre', dove: 'febbre', nome: 'Febbre da Cavallo', breve: 'Otto cavalli in 3D, scommesse segrete e il cronista.', cop: 'img/cop_febbre.webp', fuori: '../Febbre-da-Cavallo/', apri: 'Apri l\'ippodromo' },
+  ...GIOCHI.map((g) => ({ id: g.id, dove: 'carte-natale', nome: g.nome, breve: g.breve, cop: 'carte-natale/' + g.copertina })),
 ];
 const q = new URLSearchParams(location.search), locale = q.get('rete') ? '&rete=' + encodeURIComponent(q.get('rete')) : '', app = document.getElementById('app'), N = TUTTI.length;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,7 +19,7 @@ async function cartella(codice) {
   const rete = creaRete();
   await rete.init();
   const t = await rete.get(`mercante/rooms/${codice}/stato`);
-  if (!t) return null;
+  if (!t) return await rete.get(`febbre/rooms/${codice}/host`) ? '../Febbre-da-Cavallo/telefono.html' : null;
   const s = JSON.parse(t);
   return s.app === 'carte' ? 'carte-natale' : s.gioco === 'scarabocchio' ? 'scarabocchio' : 'mercante';
 }
@@ -25,7 +28,7 @@ async function entra(codice) {
   b.disabled = true; avviso.textContent = 'Cerco il tavolo...';
   try {
     const c = await cartella(codice);
-    if (c) { location.href = `${c}/?s=${codice}${locale}`; return; }
+    if (c) { location.href = `${c}${c.endsWith('html') ? '' : '/'}?s=${codice}${locale}`; return; }
     avviso.textContent = `Il tavolo ${codice} non c'è: controlla le lettere sulla TV.`;
   } catch (e) { console.error(e); avviso.textContent = 'Non riesco a collegarmi. Controlla la rete e riprova.'; }
   b.disabled = false;
@@ -41,16 +44,53 @@ const neve = `<div class="neve">${Array.from({ length: 46 }, (_, i) => `<i style
 
 app.innerHTML = `${paesaggio}${neve}${luci}
   <header><h1>Giochi di Natale</h1><p>La TV è il tavolo, ogni telefono è la tua mano</p></header>
-  <section class="codice"><h2>Entra col codice</h2><div class="riga"><input id="codice" maxlength="4" placeholder="CODICE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Codice del tavolo"><button id="entra">Entra</button></div><p id="avviso">Sono le quattro lettere sulla TV. Oppure inquadra il QR.</p></section>
+  <section class="codice"><div id="aperto"></div><div id="entrare"><h2>Entra col codice</h2><div class="riga"><input id="codice" maxlength="4" placeholder="CODICE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Codice del tavolo"><button id="entra">Entra</button></div><p id="avviso">Sono le quattro lettere sulla TV. Oppure inquadra il QR.</p></div></section>
   <main><div class="giostra"><button class="freccia" data-v="-1" aria-label="gioco prima">${freccia(-1)}</button><div class="palco">${TUTTI.map((g) => `<button class="cop" aria-label="${esc(g.nome)}"><img src="${g.cop}" alt="${esc(g.nome)}" draggable="false"></button>`).join('')}</div><button class="freccia" data-v="1" aria-label="gioco dopo">${freccia(1)}</button></div></main>
-  <section class="scelta"><h2 id="nome"></h2><p id="breve"></p><button id="apri">Apri sulla TV</button></section>
+  <section class="scelta"><h2 id="nome"></h2><p id="breve"></p><div id="azioni"></div></section>
   <img class="avatar" src="avatar/mercato.webp" alt="">`;
 
 // il carosello: frecce, trascinamento, tastiera; la copertina al centro apre il gioco
 const palco = app.querySelector('.palco'), cop = [...palco.children];
 let ora = 0;
-try { ora = Math.max(0, TUTTI.findIndex((g) => g.nome === localStorage.getItem('gdn_ultimo'))); } catch (e) { /* ok */ }
-const apri = () => { const g = TUTTI[ora]; try { localStorage.setItem('gdn_ultimo', g.nome); } catch (e) { /* ok */ } location.href = g.vai + locale; };
+try { ora = Math.max(0, TUTTI.findIndex((g) => g.id === (q.get('gioco') || localStorage.getItem('gdn_ultimo')))); } catch (e) { /* ok */ }
+
+// ---- tavoli già aperti da questo schermo: quello delle carte vale per tutti i giochi di carte
+const tavoli = {}, ORE = 3600e3, leggi = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const riassunto = (codice, S, inCorso) => { const n = Object.values(S.giocatori || {}).map((g) => g.nome); return n.length ? { codice, nomi: n, inCorso, gioco: S.gioco, conti: Object.values(S.conti || {}).some((x) => x && typeof x === 'number') } : null; };
+async function cercaTavoli() {
+  const c = leggi('cdn_partita'), s = leggi('scar_partita'), m = localStorage.getItem('mif_tv');
+  tavoli['carte-natale'] = c && Date.now() - c.t < 24 * ORE ? riassunto(c.codice, c.S, c.S.fase === 'gioco') : null;
+  tavoli.scarabocchio = s && Date.now() - s.t < 6 * ORE ? riassunto(s.S.codice, s.S, !['attesa', 'fine'].includes(s.S.fase)) : null;
+  comandi();
+  if (!m) return;
+  try { // lo stato del Mercante sta solo sul server
+    const { creaRete } = await import('../mercante/js/rete.js'), rete = creaRete();
+    await rete.init();
+    const S = JSON.parse(await rete.get(`mercante/rooms/${m}/stato`) || 'null');
+    tavoli.mercante = S && S.fase !== 'fine' && await rete.get(`mercante/rooms/${m}/host`) === rete.uid ? riassunto(m, S, S.fase !== 'attesa') : null;
+    comandi();
+  } catch (e) { console.warn(e); }
+}
+let mostrato = '', colCodice = false;
+function comandi() {
+  const g = TUTTI[ora], T = tavoli[g.dove], carte = g.dove === 'carte-natale', nome = (id) => TUTTI.find((x) => x.id === id)?.nome || '';
+  const az = T ? `<button id="apri">${T.inCorso ? `Riprendi ${carte ? nome(T.gioco) : 'la partita'}` : `Continua al tavolo ${T.codice}`}</button><button id="nuovo">Nuovo tavolo</button>` : `<button id="apri">${g.apri || 'Apri un tavolo'}</button>`;
+  const vedi = T && !colCodice, ap = vedi ? `<h2>Tavolo aperto</h2><div class="stanza"><div class="qr">${qrSvg(new URL(`${g.dove}/?s=${T.codice}${locale}`, location.href.split('?')[0]).href)}</div><div><b>${T.codice}</b><span>${T.nomi.length} ${T.nomi.length === 1 ? 'giocatore' : 'giocatori'}</span></div></div><button id="altrocodice">Entra con un altro codice</button>` : '';
+  if (mostrato === az + ap) return;
+  mostrato = az + ap;
+  app.querySelector('#azioni').innerHTML = az; app.querySelector('#aperto').innerHTML = ap; app.querySelector('#entrare').hidden = !!vedi; app.classList.toggle('con-tavolo', !!vedi);
+  app.querySelector('#apri').onclick = apri;
+  const n = app.querySelector('#nuovo'), a = app.querySelector('#altrocodice');
+  if (n) n.onclick = () => { if ((T.conti || T.inCorso) && !n.dataset.si) { n.dataset.si = 1; n.textContent = T.conti ? 'Azzero i conti?' : 'Sicuro?'; setTimeout(() => { mostrato = ''; comandi(); }, 4000); } else vai(g, 'nuovo'); };
+  if (a) a.onclick = () => { colCodice = true; comandi(); };
+}
+function vai(g, come) {
+  if (g.fuori) { try { localStorage.setItem('gdn_ultimo', g.id); } catch (e) { /* ok */ } location.href = g.fuori; return; }
+  const T = tavoli[g.dove], id = come === 'riprendi' && T.inCorso && T.gioco ? T.gioco : g.id, extra = ['bot', 'veloce'].map((k) => (q.get(k) ? `&${k}=${q.get(k)}` : '')).join('');
+  try { localStorage.setItem('gdn_ultimo', g.id); } catch (e) { /* ok */ }
+  location.href = `${g.dove}/?tv${g.dove === 'carte-natale' ? `&gioco=${id}` : ''}&apri=${come}${locale}${extra}`;
+}
+const apri = () => { const g = TUTTI[ora]; vai(g, tavoli[g.dove] ? 'riprendi' : 'nuovo'); };
 function posa(tira = 0) {
   const L = cop[0].offsetWidth, posti = cop.map(() => 0);
   cop.forEach((e, i) => {
@@ -62,7 +102,7 @@ function posa(tira = 0) {
     e.style.zIndex = 20 - Math.round(a * 2); e.style.opacity = a > 3.6 ? 0 : 1; e.style.filter = `brightness(${Math.max(0.5, 1 - a * 0.16)})`;
     e.classList.toggle('centro', a < 0.5);
   });
-  app.querySelector('#nome').textContent = TUTTI[ora].nome; app.querySelector('#breve').textContent = TUTTI[ora].breve;
+  app.querySelector('#nome').textContent = TUTTI[ora].nome; app.querySelector('#breve').textContent = TUTTI[ora].breve; comandi();
 }
 const gira = (d) => { ora = (((ora + d) % N) + N) % N; posa(); };
 let x0 = null, tirato = false;
@@ -71,13 +111,12 @@ palco.onpointermove = (e) => { if (x0 === null) return; const d = e.clientX - x0
 palco.onpointerup = palco.onpointercancel = (e) => { if (x0 === null) return; const d = e.clientX - x0, P = cop[0].offsetWidth * 0.84; x0 = null; palco.classList.remove('tira'); if (tirato) gira(Math.abs(d) < P * 0.16 ? 0 : -(Math.round(d / P) || Math.sign(d))); };
 cop.forEach((e, i) => { e.onclick = () => { if (tirato) { tirato = false; return; } if (i === ora) apri(); else { ora = i; posa(); } }; });
 app.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => gira(Number(b.dataset.v)); });
-app.querySelector('#apri').onclick = apri;
 const campo = app.querySelector('#codice'), invia = () => { const c = campo.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) entra(c); else { app.querySelector('#avviso').textContent = 'Servono quattro lettere.'; campo.focus(); } };
 app.querySelector('#entra').onclick = invia;
 campo.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') invia(); };
 telecomando();
 addEventListener('resize', () => posa());
-addEventListener('pageshow', () => { app.querySelector('#entra').disabled = false; });
-posa();
+addEventListener('pageshow', () => { app.querySelector('#entra').disabled = false; cercaTavoli(); });
+posa(); cercaTavoli();
 // un vecchio collegamento con il codice (?s=ABCD) porta al gioco giusto
 if (q.get('s')) { campo.value = q.get('s').toUpperCase().slice(0, 4); invia(); }

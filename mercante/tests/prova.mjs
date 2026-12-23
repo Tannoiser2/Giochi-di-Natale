@@ -11,8 +11,8 @@ const tv = await ctx.newPage();
 await tv.setViewportSize({ width: 1920, height: 1080 });
 for (const p of [tv]) p.on('pageerror', (e) => errori.push('TV: ' + e.message));
 tv.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errori.push('TV console: ' + m.text()); });
-await tv.goto(BASE + `?tv&rete=locale&bot=2&veloce=${VEL}`);
-await tv.click('#nuova');
+await tv.goto(BASE + `?tv&apri=nuovo&rete=locale&bot=2&veloce=${VEL}`);
+
 await tv.waitForSelector('.sala.vis');
 const codice = await tv.evaluate(() => window.banditore.codice);
 console.log('codice', codice, await tv.evaluate(() => window.banditore.S.codice));

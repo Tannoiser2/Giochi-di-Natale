@@ -7,7 +7,7 @@ const br = await chromium.launch(), ctx = await br.newContext();
 const tv = await ctx.newPage(); await tv.setViewportSize({ width: W, height: H });
 const spia = (p, n) => { p.on('pageerror', (e) => err.push(n + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) err.push(n + ' ' + m.text()); }); };
 spia(tv, 'TV');
-await tv.goto(B + `?tv&rete=locale&bot=${BOT}&veloce=4`); await tv.click('#nuova'); await tv.waitForSelector('#via');
+await tv.goto(B + `?tv&apri=nuovo&rete=locale&bot=${BOT}&veloce=4`);  await tv.waitForSelector('#via');
 const cod = await tv.evaluate(() => partita.S.codice), tel = [];
 const mis = [{ width: 390, height: 664 }, { width: 375, height: 553 }, { width: 412, height: 800 }];
 for (const [i, n] of ['Stefano', 'Francesca', 'Nonno Beppe'].entries()) {

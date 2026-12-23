@@ -4,7 +4,7 @@ const FRECCE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], Arrow
 const CODICI = { 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 13: 'Enter', 27: 'Escape', 461: 'Escape', 10009: 'Escape' }; // 461 LG, 10009 Samsung
 const LATI = '.cop:not(.centro), .copertina:not(.centro), .freccia, [data-p]'; // nel carosello conta solo la copertina al centro
 const PRIMI = ['.centro', '#via', '#menu', '#riprendi', '#nuova', '#ancora', '#altro', '#apri', '.cmd.oro', '#chiudi'];
-const INDIETRO = ['#chiudi', '#menu', '.torna-giochi a', '.altri a', '.torna a'];
+const INDIETRO = ['#chiudi', '#menu'];
 let ora = null, firma = '', luogo = null, acceso = false;
 
 const segno = (e) => (e.id ? '#' + e.id : e.tagName + e.className.replace(/\btele\b/, '').trim() + JSON.stringify(e.dataset) + (Object.keys(e.dataset).length ? '' : e.textContent.trim()));

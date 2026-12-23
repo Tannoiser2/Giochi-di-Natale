@@ -7,7 +7,7 @@ const B = 'http://localhost:8765/carte-natale/', err = [], vel = process.env.VEL
 const b = await chromium.launch(), ctx = await b.newContext();
 const nuova = async (n, w, h) => { const p = await ctx.newPage(); await p.setViewportSize({ width: w, height: h }); p.on('pageerror', (e) => err.push(n + ': ' + e.message)); p.on('console', (m) => m.type() === 'error' && err.push(n + ' c: ' + m.text())); return p; };
 const tv = await nuova('tv', 1920, 1080);
-await tv.goto(B + `?tv&rete=locale&bot=${BOT}&veloce=${vel}`); await tv.click('#nuova'); await tv.waitForSelector('.sala.vis');
+await tv.goto(B + `?tv&apri=nuovo&rete=locale&bot=${BOT}&veloce=${vel}`);  await tv.waitForSelector('.sala.vis');
 const cod = await tv.evaluate(() => mazziere.codice), tel = [];
 for (const n of ['Stefano', 'Giada']) { const t = await nuova(n, +LARG, +ALT); await t.goto(B + `?s=${cod}&rete=locale`); await t.fill('#nome', n); await t.click('#entra'); tel.push(t); }
 await tv.click(`[data-g="${GIOCO}"]`); await tv.waitForTimeout(700);

@@ -1,5 +1,6 @@
 // Avvio: TV del banditore (?tv), telefono del giocatore (?s=CODICE) oppure pagina iniziale.
 import { creaRete } from './rete.js';
+import { daCasa, aperto, alPrimoTocco } from '../../js/avvio.js';
 import { telecomando } from '../../js/telecomando.js';
 import { esc, schermoAcceso } from './comuni.js';
 import { sbloccaAudio, sbloccaVoce, setVoce, impostaVoce } from './suoni.js';
@@ -8,7 +9,7 @@ const q = new URLSearchParams(location.search);
 
 // schermata d'avvio con la locandina: sparisce da sola o al tocco
 function splash() {
-  if (q.has('veloce') || sessionStorage.getItem('mif_splash')) return Promise.resolve();
+  if (q.has('veloce') || q.has('tv') || sessionStorage.getItem('mif_splash')) return Promise.resolve();
   sessionStorage.setItem('mif_splash', '1');
   return new Promise((ok) => {
     const d = document.createElement('div');
@@ -31,6 +32,8 @@ function errore(e) {
 }
 
 async function tv() {
+  const come = daCasa(q, 'mercante');
+  if (!come) return;
   telecomando('#e0102f', '#ff9a3d'); // i pannelli qui sono chiari
   document.body.classList.add('modo-tv');
   const [{ VistaTV }, { Banditore }, { caricaIndice, setRegistrata }] = await Promise.all([import('./tv.js'), import('./banditore.js'), import('./voce.js')]);
@@ -41,38 +44,22 @@ async function tv() {
   if (salvata) {
     try { stato = JSON.parse(await rete.get(`mercante/rooms/${salvata}/stato`) || 'null'); } catch (e) { stato = null; }
   }
-  const riprendibile = stato && stato.fase !== 'attesa' && stato.fase !== 'fine' && Object.keys(stato.giocatori || {}).length;
-  radice.innerHTML = `<div class="tel benvenuto tv-inizio"><img class="locandina" src="img/locandina.webp" alt="">
-    <div class="tv-inizio-destra"><h1>Mercante in Fiera</h1><div class="sotto">la grande fiera di Natale</div>
-    <div class="box"><h2>Il banco del banditore</h2>
-    <p>Collega questo schermo alla TV, alza il volume e apri il banco.</p>
-    <button class="bottone grande" id="nuova">Apri una nuova fiera</button>
-    ${riprendibile ? `<button class="bottone" id="riprendi">Riprendi la fiera ${esc(salvata)}</button>` : ''}
-    </div>${altriGiochi()}</div></div>`;
-  await new Promise((ok) => {
-    const via = (riprendi) => async () => {
-      sbloccaAudio(); sbloccaVoce(); schermoAcceso();
-      const d = document.documentElement;
-      try { await (d.requestFullscreen || d.webkitRequestFullscreen)?.call(d); } catch (e) { /* ok */ }
-      const vista = new VistaTV(radice);
-      const b = new Banditore(rete, vista);
-      vista.b = b;
-      window.banditore = b;
-      if (!(riprendi && await b.riprendi(salvata))) {
-        await b.nuovaStanza();
-        const nb = Number(q.get('bot') || 0);
-        if (nb) b.aggiungiBot(nb);
-      }
-      setVoce(b.S.cfg.voce !== false);
-      setRegistrata(b.S.cfg.voceReg !== false);
-      caricaIndice();
-      impostaVoce({ nome: b.S.cfg.voceNome || '', vel: b.S.cfg.voceVel || 1, tono: b.S.cfg.voceTono || 1 });
-      ok();
-    };
-    radice.querySelector('#nuova').onclick = via(false);
-    const r = radice.querySelector('#riprendi');
-    if (r) r.onclick = via(true);
-  });
+  const riprendibile = come === 'riprendi' && stato && stato.fase !== 'fine' && Object.keys(stato.giocatori || {}).length;
+  sbloccaAudio(); schermoAcceso(); alPrimoTocco(() => { sbloccaAudio(); sbloccaVoce(); schermoAcceso(); });
+  const vista = new VistaTV(radice);
+  const b = new Banditore(rete, vista);
+  vista.b = b;
+  window.banditore = b;
+  if (!(riprendibile && await b.riprendi(salvata))) {
+    await b.nuovaStanza();
+    const nb = Number(q.get('bot') || 0);
+    if (nb) b.aggiungiBot(nb);
+  }
+  setVoce(b.S.cfg.voce !== false);
+  setRegistrata(b.S.cfg.voceReg !== false);
+  caricaIndice();
+  impostaVoce({ nome: b.S.cfg.voceNome || '', vel: b.S.cfg.voceVel || 1, tono: b.S.cfg.voceTono || 1 });
+  aperto(q);
 }
 
 // gli altri giochi stanno nella pagina principale, una cartella più su
