@@ -132,7 +132,7 @@ export class Telefono {
     metti('facciaIo', faccia(io.av));
     metti('nomeIo', esc(io.nome));
     metti('piattoIo', S.fase === 'gioco' && S.piatto ? `<small>piatto</small>${euro(S.piatto)}` : '');
-    metti('contoIo', `<small>i tuoi conti</small>${euroSegno(S.conti[this.me] || 0)}`);
+    metti('contoIo', `<small>i tuoi conti</small>${euroSegno((S.conti[this.me] || 0) + (S.altri?.[this.me] || 0))}`);
     metti('detto', esc(S.mazziere.testo));
     let v;
     const N = GIOCO[S.gioco].nome, salto = `<button class="b ${io.riposo ? 'oro' : 'chiaro'} basso" data-riposo="${io.riposo ? 0 : 1}">${io.riposo ? 'Torno a giocare' : `Non gioco a ${N}`}</button>`;

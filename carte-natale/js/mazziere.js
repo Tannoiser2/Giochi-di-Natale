@@ -5,6 +5,7 @@ import { ACCEL, COLORI, MAX_GIOCATORI, euro, euroParlato, generatore, caso } fro
 import { IDFACCE, registraFoto, fotoValida } from './facce.js';
 import { FRASI } from './frasi.js';
 import { GIOCHI, GIOCO } from './giochi/elenco.js';
+import { segna, riepilogo } from '../../js/serata.js';
 import { parla, zitto, suona } from './suoni.js';
 
 const SALVA = 'cdn_partita';
@@ -74,10 +75,21 @@ export class Mazziere {
     this.rete.onFigli(`${this.p}/giocatori`, { aggiunto: g, cambiato: g });
     this.rete.onFigli(`${this.p}/richieste`, { aggiunto: (k, r) => { this.rete.remove(`${this.p}/richieste/${k}`); this.richiesta(r); } });
   }
+  // tra una partita e l'altra i conti del tavolo vanno in quelli della serata, e da lì si legge quanto si è fatto negli altri giochi
+  serata() {
+    const S = this.S;
+    if (S.fase !== 'sala' || S.piatto) return;
+    const conti = S.contiVeri || S.conti, voci = {};
+    for (const [u, g] of Object.entries(S.giocatori)) if (!g.bot) voci[u] = { nome: g.nome, colore: g.colore, c: conti[u] || 0 };
+    segna(`carte:${this.codice}`, voci);
+    S.altri = {};
+    if (!S.contiVeri) for (const p of riepilogo().gente) for (const u of p.uids) if (S.giocatori[u] && p.tot !== S.conti[u]) S.altri[u] = p.tot - S.conti[u];
+  }
   salva() {
     if (this._salva || this.replay.length) return;
     this._salva = setTimeout(() => {
       this._salva = null;
+      this.serata();
       this.rete.set(`${this.p}/stato`, JSON.stringify(this.S));
       this.vista.aggiorna(this.S);
     }, 30);

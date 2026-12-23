@@ -14,7 +14,11 @@ export class Vista {
     this.campo = r.querySelector('#campo');
     r.querySelector('#bPausa').onclick = () => this.g.pausa();
     r.querySelector('#bAvanti').onclick = () => this.g.avanti();
-    r.querySelector('#menu').onclick = () => tornaACasa('scarabocchio');
+    r.querySelector('#menu').onclick = (e) => { // a partita in corso si chiede conferma
+      const b = e.currentTarget;
+      if (['attesa', 'fine'].includes(this.g.S.fase) || b.dataset.si) tornaACasa('scarabocchio');
+      else { b.dataset.si = 1; b.textContent = 'Sicuro?'; setTimeout(() => { delete b.dataset.si; b.textContent = 'Cambia gioco'; }, 4000); }
+    };
     r.querySelector('#bVoce').onclick = () => this.g.regola('voce', !this.g.S.cfg.voce);
     addEventListener('resize', () => this.scala()); this.scala();
   }

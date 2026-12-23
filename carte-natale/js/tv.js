@@ -1,4 +1,5 @@
 // Schermo della TV: il mazziere, la sala d'attesa, i conti della serata. Il tavolo lo disegna il gioco in corso.
+import { riepilogo, COLONNE } from '../../js/serata.js';
 import { schermoIntero, tornaACasa } from '../../js/avvio.js';
 import { euro, euroSegno, pareggia } from './dati.js';
 import { el, esc, qrSvg, coriandoli } from './comuni.js';
@@ -11,6 +12,7 @@ const ANIMATE = ['parla', 'attesa', 'indica', 'carta', 'soldi', 'saluta', 'sorpr
   'busta_premio', 'sacco_aperto', 'pergamena', 'brindisi', 'inchino', 'pausa'];
 const SIMILE = { parla_c: 'parla', indica_b: 'indica', triste_b: 'triste', pensieroso: 'pensa', conta2: 'conta1', conta3: 'conta1', attesa_occhi: 'attesa', parla_b: 'parla', carta_b: 'carta', attesa_b: 'attesa' };
 
+const saldo = (S, u) => (S.conti[u] || 0) + (S.altri?.[u] || 0);
 export class VistaTV {
   constructor(radice) {
     this.r = radice; this.z = null; this.ch = {}; this.pronte = {}; this.chG = {};
@@ -82,7 +84,7 @@ export class VistaTV {
     box.classList.toggle('vis', S.fase !== 'gioco');
     if (S.fase === 'gioco') { this.ch.sala = ''; return; }
     const voci = elencoVoci();
-    this.se('sala', JSON.stringify([S.menu, S.cfg, S.gioco, S.giocatori, S.conti, S.ultimo, voci.length, voceInUso()]), () => { this.pagina(S, box, voci); });
+    this.se('sala', JSON.stringify([S.menu, S.cfg, S.gioco, S.giocatori, S.conti, S.altri, S.ultimo, voci.length, voceInUso()]), () => { this.pagina(S, box, voci); });
   }
   gente(S) { const gs = this.z ? this.z.ordine().map((u) => [u, S.giocatori[u]]) : Object.entries(S.giocatori); return { gs, n: gs.filter(([, g]) => !g.riposo).length, nf: gs.filter(([, g]) => g.bot).length }; }
   finti(nf) { return `<div class="finti"><span>Finti per prova</span><button data-f="-1">meno</button><b>${nf}</b><button data-f="1">più</button></div>`; }
@@ -100,7 +102,7 @@ export class VistaTV {
         ${riga('Tempo per decidere', S.cfg.tempo ? S.cfg.tempo + ' secondi' : 'senza limite', 'tempo')}${riga('Ritmo', { 0.75: 'calmo', 1: 'normale', 1.5: 'svelto' }[S.cfg.ritmo], 'ritmo')}
         <div class="riga"><span>Voce</span>${voci.length ? `<select id="voce">${voci.map((v) => `<option ${v.name === voceInUso() ? 'selected' : ''} value="${esc(v.name)}">${esc(v.name.replace(/\s*\(.*$/, ''))}</option>`).join('')}</select>` : '<b>nessuna voce italiana</b>'}<button id="prova">prova</button></div></div></section>
       <section class="p-gioc"><div class="s-tit"><h2>Al tavolo (${n})</h2>${this.finti(nf)}</div>
-        <div class="elenco ${gs.length > 7 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${S.conti[u] ? `<em class="${S.conti[u] > 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em>` : ''}<button data-s="${u}">${g.riposo ? 'gioca' : 'non gioca'}</button>${g.riposo ? `<button class="to" data-u="${u}">togli</button>` : ''}</div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
+        <div class="elenco ${gs.length > 7 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div class="g ${g.riposo ? 'riposo' : ''}" style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b>${saldo(S, u) ? `<em class="${saldo(S, u) > 0 ? 'pos' : 'neg'}">${euroSegno(saldo(S, u))}</em>` : ''}<button data-s="${u}">${g.riposo ? 'gioca' : 'non gioca'}</button>${g.riposo ? `<button class="to" data-u="${u}">togli</button>` : ''}</div>`).join('') || '<p class="vuoto">Aspetto i primi giocatori...</p>'}</div>${ult}</section>
       <button class="via" id="via" ${n < G.min ? 'disabled' : ''}>${n < G.min ? `Servono almeno ${G.min} giocatori` : 'Si gioca!'}</button>`;
     box.querySelector('#menu').onclick = () => this.z.apriMenu();
     box.querySelectorAll('[data-u]').forEach((b) => { b.onclick = () => this.z.togli(b.dataset.u); });
@@ -132,10 +134,13 @@ export class VistaTV {
     if (!aggiorna) this.contiAperti = !this.contiAperti;
     box.classList.toggle('vis', this.contiAperti);
     if (!this.contiAperti) return;
-    const gs = Object.entries(S.giocatori).sort((a, b) => S.conti[b[0]] - S.conti[a[0]]), et = (u) => `<b class="et" style="--c:${S.giocatori[u]?.colore}">${esc(S.giocatori[u]?.nome || '')}</b>`;
-    const pg = S.piatto ? null : pareggia(S.conti);
-    box.innerHTML = `<h2>${S.contiVeri ? 'Conti di prova' : 'I conti della serata'}</h2>${S.contiVeri ? '<p class="nota">Ci sono giocatori finti: quando li togli, tornano i conti veri della serata.</p>' : ''}<div class="due-col"><div class="tab ${gs.length > 8 ? 'fitto' : ''}">${gs.map(([u, g]) => `<div style="--c:${g.colore}">${faccia(g.av)}<b>${esc(g.nome)}</b><em class="${S.conti[u] >= 0 ? 'pos' : 'neg'}">${euroSegno(S.conti[u])}</em></div>`).join('') || 'Ancora nessuno al tavolo.'}</div>
-      <div class="chi"><h3>Per pareggiare</h3>${pg ? pg.map((x) => `<p>${et(x.da)} dà <b>${euro(x.v)}</b> a ${et(x.a)}</p>`).join('') || '<p>Siete tutti pari.</p>' : `<p>C'è una partita in corso con ${euro(S.piatto)} nel piatto: i conti si chiudono alla fine.</p>`}</div></div><button class="via" id="chiudi">Chiudi</button>`;
+    // con i finti seduti si vedono i conti di prova; altrimenti quelli di tutta la serata, anche degli altri giochi
+    const R = S.contiVeri ? null : riepilogo(), et = (n, c) => `<b class="et" style="--c:${c}">${esc(n)}</b>`;
+    const gs = R && (R.giochi.length || R.gente.length) ? R.gente.map((p) => ({ nome: p.nome, colore: p.colore, av: S.giocatori[[...p.uids].find((u) => S.giocatori[u])]?.av, c: p.tot, per: R.giochi.length > 1 ? R.giochi.filter((g) => p.per[g]).map((g) => `${COLONNE[g]} ${euroSegno(p.per[g])}`).join(', ') : '' }))
+      : Object.entries(S.giocatori).map(([u, g]) => ({ ...g, c: S.conti[u] })).sort((a, b) => b.c - a.c);
+    const pg = S.piatto ? null : R ? R.pari.map((x) => ({ da: et(x.da.nome, x.da.colore), a: et(x.a.nome, x.a.colore), v: x.v })) : pareggia(S.conti).map((x) => ({ da: et(S.giocatori[x.da]?.nome || '', S.giocatori[x.da]?.colore), a: et(S.giocatori[x.a]?.nome || '', S.giocatori[x.a]?.colore), v: x.v }));
+    box.innerHTML = `<h2>${S.contiVeri ? 'Conti di prova' : 'I conti della serata'}</h2>${S.contiVeri ? '<p class="nota">Ci sono giocatori finti: quando li togli, tornano i conti veri della serata.</p>' : ''}<div class="due-col"><div class="tab ${gs.length > 8 ? 'fitto' : ''}">${gs.map((g) => `<div style="--c:${g.colore}">${g.av ? faccia(g.av) : ''}<b>${esc(g.nome)}${g.per ? `<small>${g.per}</small>` : ''}</b><em class="${g.c >= 0 ? 'pos' : 'neg'}">${euroSegno(g.c)}</em></div>`).join('') || 'Ancora nessuno al tavolo.'}</div>
+      <div class="chi"><h3>Per pareggiare</h3>${pg ? pg.map((x) => `<p>${x.da} dà <b>${euro(x.v)}</b> a ${x.a}</p>`).join('') || '<p>Siete tutti pari.</p>' : `<p>C'è una partita in corso con ${euro(S.piatto)} nel piatto: i conti si chiudono alla fine.</p>`}</div></div><button class="via" id="chiudi">Chiudi</button>`;
     box.querySelector('#chiudi').onclick = () => this.conti();
   }
 

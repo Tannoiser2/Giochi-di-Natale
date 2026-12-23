@@ -1,5 +1,7 @@
 // Pagina principale dei Giochi di Natale: si sceglie il gioco, si apre o si riprende il tavolo, oppure si entra col codice dal telefono.
 import { ingrandisci } from './avvio.js';
+import { segna, azzera, riepilogo, COLONNE } from './serata.js';
+import { euro, euroSegno } from '../carte-natale/js/dati.js';
 import { telecomando } from './telecomando.js';
 import { qrSvg } from '../carte-natale/js/comuni.js';
 import { GIOCHI } from '../carte-natale/js/giochi/elenco.js';
@@ -48,7 +50,7 @@ app.innerHTML = `${paesaggio}${neve}${luci}
   <section class="codice"><div id="aperto"></div><div id="entrare"><h2>Entra col codice</h2><div class="riga"><input id="codice" maxlength="4" placeholder="CODICE" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Codice del tavolo"><button id="entra">Entra</button></div><p id="avviso">Sono le quattro lettere sulla TV. Oppure inquadra il QR.</p></div></section>
   <main><div class="giostra"><button class="freccia" data-v="-1" aria-label="gioco prima">${freccia(-1)}</button><div class="palco">${TUTTI.map((g) => `<button class="cop" aria-label="${esc(g.nome)}"><img src="${g.cop}" alt="${esc(g.nome)}" draggable="false"></button>`).join('')}</div><button class="freccia" data-v="1" aria-label="gioco dopo">${freccia(1)}</button></div></main>
   <section class="scelta"><h2 id="nome"></h2><p id="breve"></p><div id="azioni"></div></section>
-  <img class="avatar" src="avatar/mercato.webp" alt="">`;
+  <img class="avatar" src="avatar/mercato.webp" alt=""><button id="conti" hidden>Conti della serata</button><section class="foglio" id="foglio" hidden></section>`;
 
 // il carosello: frecce, trascinamento, tastiera; la copertina al centro apre il gioco
 const palco = app.querySelector('.palco'), cop = [...palco.children];
@@ -57,8 +59,9 @@ try { ora = Math.max(0, TUTTI.findIndex((g) => g.id === (q.get('gioco') || local
 
 // ---- tavoli già aperti da questo schermo: quello delle carte vale per tutti i giochi di carte
 const tavoli = {}, ORE = 3600e3, leggi = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-const riassunto = (codice, S, inCorso) => { const n = Object.values(S.giocatori || {}).map((g) => g.nome); return n.length ? { codice, nomi: n, inCorso, gioco: S.gioco, conti: Object.values(S.conti || {}).some((x) => x && typeof x === 'number') } : null; };
+const riassunto = (codice, S, inCorso) => { const n = Object.values(S.giocatori || {}).map((g) => g.nome); return n.length ? { codice, nomi: n, inCorso, gioco: S.gioco } : null; };
 async function cercaTavoli() {
+  app.querySelector('#conti').hidden = !riepilogo().giochi.length;
   const c = leggi('cdn_partita'), s = leggi('scar_partita'), m = localStorage.getItem('mif_tv');
   tavoli['carte-natale'] = c && Date.now() - c.t < 24 * ORE ? riassunto(c.codice, c.S, c.S.fase === 'gioco') : null;
   tavoli.scarabocchio = s && Date.now() - s.t < 6 * ORE ? riassunto(s.S.codice, s.S, !['attesa', 'fine'].includes(s.S.fase)) : null;
@@ -82,7 +85,7 @@ function comandi() {
   app.querySelector('#azioni').innerHTML = az; app.querySelector('#aperto').innerHTML = ap; app.querySelector('#entrare').hidden = !!vedi; app.classList.toggle('con-tavolo', !!vedi);
   app.querySelector('#apri').onclick = apri;
   const n = app.querySelector('#nuovo'), a = app.querySelector('#altrocodice');
-  if (n) n.onclick = () => { if ((T.conti || T.inCorso) && !n.dataset.si) { n.dataset.si = 1; n.textContent = T.conti ? 'Azzero i conti?' : 'Sicuro?'; setTimeout(() => { mostrato = ''; comandi(); }, 4000); } else vai(g, 'nuovo'); };
+  if (n) n.onclick = () => { if (T.inCorso && !n.dataset.si) { n.dataset.si = 1; n.textContent = 'Sicuro?'; setTimeout(() => { mostrato = ''; comandi(); }, 4000); } else vai(g, 'nuovo'); };
   if (a) a.onclick = () => { colCodice = true; comandi(); };
 }
 function vai(g, come) {
@@ -124,6 +127,26 @@ function esci(w, id) {
   // lo schermo intero lo tiene già la pagina principale: se lo prendesse il gioco, chiudendolo si perderebbe
   w.Element.prototype.requestFullscreen = w.Element.prototype.webkitRequestFullscreen = () => Promise.resolve();
   mostra();
+  // l'ippodromo racconta lo stato ai telefoni passando di qui: a corsa finita si prende il saldo per i conti della serata
+  const fr = w.FR, stato = fr?.stato;
+  if (stato) fr.stato = (j) => {
+    try {
+      const S = JSON.parse(j);
+      if (S.fase === 'fine' && !S.giocatori.some((g) => g.uid.startsWith('bot'))) segna(`febbre:${fr.codice()}`, Object.fromEntries(S.giocatori.map((g) => [g.uid, { nome: g.base || g.nome, colore: '#d9a83a', c: Math.round(g.saldo * 100) }])));
+    } catch (e) { console.warn(e); }
+    return stato(j);
+  };
+}
+// ---- i conti di tutti i giochi in una pagina sola
+function conti() {
+  const R = riepilogo(), f = app.querySelector('#foglio'), piu = R.giochi.length > 1, cl = (c) => (c > 0 ? 'pos' : c < 0 ? 'neg' : ''), et = (p) => `<b style="--c:${p.colore}">${esc(p.nome)}</b>`;
+  f.innerHTML = `<h2>I conti della serata</h2><div class="due ${R.gente.length > 8 ? 'fitto' : ''}"><table><tr><th></th>${piu ? R.giochi.map((g) => `<th>${COLONNE[g]}</th>`).join('') : ''}<th>${piu ? 'Totale' : COLONNE[R.giochi[0]] || ''}</th></tr>
+    ${R.gente.map((p) => `<tr><td>${et(p)}</td>${piu ? R.giochi.map((g) => `<td class="${cl(p.per[g])}">${p.per[g] ? euroSegno(p.per[g]) : '-'}</td>`).join('') : ''}<td class="tot ${cl(p.tot)}">${euroSegno(p.tot)}</td></tr>`).join('')}</table>
+    <div class="pari"><h3>Per pareggiare</h3>${R.pari.map((x) => `<p>${et(x.da)} dà <strong>${euro(x.v)}</strong> a ${et(x.a)}</p>`).join('') || '<p>Siete tutti pari.</p>'}${R.avanzo > 0 ? `<p>Nel salvadanaio restano ${euro(R.avanzo)}.</p>` : ''}</div></div>
+    <div class="sotto"><button id="chiudi">Chiudi</button><button id="azzera">Azzera i conti</button></div>`;
+  f.hidden = false;
+  f.querySelector('#chiudi').onclick = () => { f.hidden = true; cercaTavoli(); };
+  f.querySelector('#azzera').onclick = (e) => { const b = e.target; if (b.dataset.si) { azzera(); f.hidden = true; cercaTavoli(); } else { b.dataset.si = 1; b.textContent = 'Sicuro? Si riparte da zero'; } };
 }
 window.giochiDiNatale = { chiudi };
 addEventListener('popstate', () => { if (quadro && !history.state?.vai) chiudi(TUTTI[ora].id); });
@@ -150,7 +173,7 @@ palco.onpointerup = palco.onpointercancel = (e) => { if (x0 === null) return; co
 cop.forEach((e, i) => { e.onclick = () => { if (tirato) { tirato = false; return; } if (i === ora) apri(); else { ora = i; posa(); } }; });
 app.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => gira(Number(b.dataset.v)); });
 const campo = app.querySelector('#codice'), invia = () => { const c = campo.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) entra(c); else { app.querySelector('#avviso').textContent = 'Servono quattro lettere.'; campo.focus(); } };
-app.querySelector('#entra').onclick = invia;
+app.querySelector('#entra').onclick = invia; app.querySelector('#conti').onclick = conti;
 campo.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') invia(); };
 telecomando();
 addEventListener('resize', () => posa());

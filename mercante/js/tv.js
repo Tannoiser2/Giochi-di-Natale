@@ -134,7 +134,9 @@ export class VistaTV {
     }
     btn(S.cfg.voce ? 'Voce: sì' : 'Voce: no', () => { const v = !this.b.S.cfg.voce; this.b.cfg('voce', v); setVoce(v); });
     btn('Schermo intero', schermoIntero);
-    if (S.fase === 'attesa' || S.fase === 'fine') { btn('Cambia gioco', () => tornaACasa('mercante')); c.lastChild.id = 'menu'; }
+    const ferma = S.fase === 'attesa' || S.fase === 'fine'; // a fiera in corso si chiede conferma: poi si riprende da dove si era
+    btn('Cambia gioco', () => { if (ferma || esce.dataset.si) tornaACasa('mercante'); else { esce.dataset.si = 1; esce.textContent = 'Sicuro?'; setTimeout(() => { delete esce.dataset.si; esce.textContent = 'Cambia gioco'; }, 4000); } });
+    const esce = c.lastChild; if (ferma) esce.id = 'menu';
   }
 
   codiceMini(S) {

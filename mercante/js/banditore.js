@@ -2,6 +2,7 @@
 // svelamento e premiazione. Gira sul dispositivo collegato alla TV (iPad).
 import { RADICE, nuovoCodice } from './rete.js';
 import { ACCEL, CARTE, CARTA, INDIZI, COLORI, euro, euroParlato, mescola, caso, RIPARTIZIONE, vincentiPerGiocatori, conArticolo } from './dati.js';
+import { segna } from '../../js/serata.js';
 import { frase } from './frasi.js';
 import { parla, zitto, suona } from './suoni.js';
 import { diciRegistrata } from './voce.js';
@@ -215,7 +216,7 @@ export class Banditore {
   async inizia() {
     const S = this.S;
     if (S.fase !== 'attesa' || Object.keys(S.giocatori).length < 1) return;
-    S.fase = 'regali';
+    S.fase = 'regali'; S.iniziata = Date.now();
     // per le prove si può giocare con meno figure: le stesse nel mazzo nero e in quello rosso
     const n = Math.max(6, Math.min(CARTE.length, S.cfg.nCarte || CARTE.length));
     S.figure = mescola(CARTE.map((c) => c.id)).slice(0, n);
@@ -610,12 +611,20 @@ export class Banditore {
       await this.di('ridistribuzione', { cifra: rd.tot });
       await this.attendi(1500);
     }
-    S.fase = 'fine';
+    S.fase = 'fine'; this.serata();
     S.proposte = {};
     this.salva();
     this.evento('fine', {});
     suona('campanelli');
     await this.di('fine');
+  }
+
+  // a fiera chiusa il guadagno di ognuno va nei conti della serata; con giocatori finti è una prova e non conta
+  serata() {
+    const S = this.S, voci = {};
+    if (Object.values(S.giocatori).some((g) => g.bot && !g.virt)) return;
+    for (const u of umani(S)) { const c = S.conti[u], g = S.giocatori[u]; if (c) voci[u] = { nome: g.nome, colore: g.colore, c: c.premi + (c.quota || 0) + c.scambi - c.posta - c.aste }; }
+    segna(`mercante:${this.codice}:${S.iniziata || 0}`, voci);
   }
 
   // ---------------------------------------------------------------- trattative tra giocatori
