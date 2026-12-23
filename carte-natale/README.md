@@ -5,6 +5,7 @@ Giochi di carte da fare in famiglia: la **TV** (iPad o computer) è il tavolo co
 ## Giochi
 - **Salta cavallo**: una carta, tre vite. Tieni o scambi col vicino; il Cavallo fa saltare lo scambio a chi segue, il Re lo blocca (opzione: chiude tutto il giro). L'ultimo cambia col mazzo. La più bassa perde una vita; a pari merito la perdono tutti; ogni vita persa mette un'altra quota nel piatto (si può togliere); se cadrebbero tutti insieme si rigioca.
 - **Minimo e massimo**: due mazzi da poker più quattro jolly. Due carte (una coperta), tre giri di puntata e carta, un cambio a pagamento, ultima puntata, dichiarazione segreta. Asso 1/11, figure 0/10, jolly 0/12.
+- **Las Vegas**: tre carte a testa e quattro coperte al centro; scommesse, poi si scopre una carta alla volta e si scartano quelle dello stesso valore. Metà piatto al punteggio più basso, metà al più alto; chi finisce le carte prende tutto. Fino a 10 giocatori un mazzo, oltre due.
 
 I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.
 

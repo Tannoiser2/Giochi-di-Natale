@@ -66,6 +66,23 @@ export const FRASI = {
   mmSoloMin: [['trofeo', 'soldi_pioggia'], ['Solo minimi! {nome} con {k} prende tutto: {cifra}!', 'Nessuno al massimo? Allora {nome} con {k} si pappa {cifra}!']],
   mmSoloMax: [['trofeo', 'soldi_pioggia'], ['Solo massimi! {nome} con {k} prende tutto: {cifra}!', 'Nessuno al minimo? Allora {nome} con {k} si pappa {cifra}!']],
   mmSolo: [['ride', 'occhiolino', 'soldi_pioggia', 'carretto'], ['Sono scappati tutti! {nome} prende {cifra} senza scoprire le carte.', 'Che bluff! O forse no. {cifra} a {nome}!', 'Fortuna sfacciata: {nome} si prende {cifra}!', 'Tutti a casa! {nome} resta solo con {cifra}.']],
+  // ------------------------------------------------------------ Las Vegas
+  lvInizio: [['carta', 'megafono', 'soldi', 'pergamena'], ['Benvenuti a Las Vegas! Tre carte a testa, comincia {nome}.', 'Luci, neon e panettone: mano numero {k}!', 'Mano numero {k}. Posta nel piatto e tre carte a testa!', 'Si vola nel Nevada! È di mano {nome}.', 'Tre a voi e quattro al centro: la fortuna faccia il resto.']],
+  lvParla: [['indica', 'mercato', 'parla', 'orecchio', 'indica_b'], ['Parola a {nome}: punti o bussi?', '{nome}, si gioca o si bussa?', 'Tocca a {nome}. Las Vegas ti guarda!', '{nome}, fai la tua mossa!', 'Allora {nome}, quanto ti senti fortunato?']],
+  lvPassa: [['pensa', 'attesa_b', 'occhiolino', 'orecchio', 'pensieroso'], ['{nome} bussa.', 'Toc toc! {nome} passa.', '{nome} bussa e aspetta.', 'Chi è? È {nome} che bussa!', '{nome} fa il prudente.', '{nome} passa la parola.']],
+  lvScopre: [['carta', 'carta_b', 'tensione', 'rullo', 'busta'], ['Scopriamo la carta numero {k}...', 'Occhi al centro!', 'E dal centro esce...', 'Giro la carta... chi la spera?', 'Vediamo chi si alleggerisce!', 'Rullo di tamburi per la carta numero {k}!']],
+  lvDoppia: [['sorpreso', 'conta2', 'martello'], ['Ancora {carta}? Già visto: ne prendo un\'altra dal mazzo!', '{carta}, di nuovo! Non vale, si sostituisce.']],
+  lvNessuno: [['pensa', 'ride', 'triste_b', 'occhiolino'], ['È uscito {carta}: nessuno scarta!', '{carta}... e nessuno si muove.', 'Niente da fare: {carta} non serve a nessuno!', 'Silenzio in sala: {carta} non ce l\'ha nessuno.']],
+  lvVia: [['megafono', 'indica', 'conta1', 'mercato'], ['Via tutti {carta}!', 'Fuori {carta}!', 'Chi ha {carta} li butti!', 'Salutate {carta}!']],
+  lvScarta: [['occhiolino', 'applaude', 'sorpreso', 'stretta'], ['{nome} si alleggerisce: via {carta}!', '{nome} scarta {carta} e sorride.', 'Una carta in meno per {nome}!', '{nome} si avvicina a Las Vegas!']],
+  lvScartanoN: [['wow', 'applaude', 'ride'], ['Scartano {nome}!', 'Che pulizia! Via {carta} per {nome}!', '{nome}: tutti più leggeri!']],
+  lvUnaSola: [['tensione', 'sussurra', 'lente', 'wow'], ['Attenzione: a {nome} resta una carta sola!', '{nome} è a un passo da Las Vegas!', 'Occhio a {nome}: ancora una e prende tutto!']],
+  lvUltimo: [['tensione', 'pensa', 'megafono', 'orologio'], ['Quattro carte scoperte: ultimo giro di puntate!', 'Ultima occasione per puntare, o per scappare!', 'Si chiude: chi crede di essere il più alto, o il più basso?']],
+  lvMostra: [['rullo', 'tensione', 'conta3'], ['Giù le carte! Chi è il più basso, chi il più alto?', 'Scoprite tutto: si contano i punti!']],
+  lvVegas: [['trofeo', 'soldi_pioggia', 'festeggia'], ['LAS VEGAS! {nome} non ha più carte e si prende {cifra}!', 'Jackpot! {nome} sbanca il casinò: {cifra}!', 'Las Vegas per {nome}! Tutto il piatto, {cifra}, e gli altri a bocca asciutta!']],
+  lvVegasN: [['wow', 'doppietta', 'festeggia'], ['Doppio Las Vegas! {nome} si dividono {cifra}!']],
+  lvPari: [['stretta', 'sorpreso'], ['Tutti con {k}! Si dividono {cifra} da buoni amici.']],
+
   doppietta: [['doppietta'], ['Vai di doppietta, {nome}!', '{nome} non si ferma più: doppietta!', 'E sono due! {nome} fa doppietta!']],
   tripletta: [['tripletta', 'carretto'], ['Vai di tripletta, {nome}! Tre su tre!', 'Ancora {nome}! Qualcuno controlli le maniche!']],
 };

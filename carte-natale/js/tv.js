@@ -101,8 +101,8 @@ export class VistaTV {
           else {
             const o = G.opzioni.find((x) => 'g:' + x.k === k), v = vai(o.val, this.S.cfg[S.gioco][o.k]);
             this.z.cfgGioco(o.k, v);
-            const m = this.S.cfg.minmax; // la massima non può stare sotto la minima
-            if (S.gioco === 'minmax' && m.quotaMax < m.quotaMin) this.z.cfgGioco(o.k === 'quotaMin' ? 'quotaMax' : 'quotaMin', v);
+            const m = this.S.cfg[S.gioco]; // la massima non può stare sotto la minima
+            if (m.quotaMax < m.quotaMin) this.z.cfgGioco(o.k === 'quotaMin' ? 'quotaMax' : 'quotaMin', v);
           }
         };
       });

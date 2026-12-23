@@ -424,7 +424,7 @@ function evento(box, e, S) {
     const seg = document.createElement('div'); seg.className = 'mm-vola offerta vuota'; box.appendChild(seg); setTimeout(() => { if (seg.classList.contains('vuota')) seg.remove(); }, 1230 / kr);
   } else if (e.tipo === 'punta') soldi(box, g, e.ril ? 6 : 3);
 }
-function soldi(box, g, n = 3) {
+export function soldi(box, g, n = 3) {
   const P = document.querySelector('#mmPiatto');
   if (!g || !P) return;
   const a = g.getBoundingClientRect(), p = P.getBoundingClientRect(), B = box.getBoundingClientRect(), k = B.width / box.offsetWidth;

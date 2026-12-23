@@ -15,7 +15,7 @@ const db = {}; const rete = { uid: 'tv', get: async (p) => db[p] ?? null, set: a
 let ev = {}, errs = [];
 const vista = { aggiorna(S) {
   const somma = Object.values(S.conti).reduce((a, b) => a + b, 0) + S.piatto; if (somma !== 0) errs.push('soldi ' + somma);
-  const m = S.m; if (m?.mani) { const c = Object.entries(m.mani).flatMap(([u, h]) => m.fuori.includes(u) ? [] : (h.prime || [h.coperta, ...h.scoperte])); if (new Set(c).size !== c.length) errs.push('carte doppie'); if (m.fase === 'esito' && !m.esito.solo) for (const u of m.fila) if (!m.fuori.includes(u) && m.mani[u].scoperte.length !== 4) errs.push('non 5 carte'); if (JSON.stringify(S).length > 30000) errs.push('stato grande'); }
+  const m = S.m; if (m?.mani && S.gioco !== 'lasvegas') { const c = Object.entries(m.mani).flatMap(([u, h]) => m.fuori.includes(u) ? [] : (h.prime || [h.coperta, ...h.scoperte])); if (new Set(c).size !== c.length) errs.push('carte doppie'); if (m.fase === 'esito' && !m.esito.solo) for (const u of m.fila) if (!m.fuori.includes(u) && m.mani[u].scoperte.length !== 4) errs.push('non 5 carte'); if (JSON.stringify(S).length > 30000) errs.push('stato grande'); }
   if (m?.carte) { const c = Object.values(m.carte); if (new Set(c).size !== c.length) errs.push('doppie salta'); } }, mazziere() {}, evento(e) { ev[e.tipo] = (ev[e.tipo] || 0) + 1; } };
 const dormi = (ms) => new Promise((r) => vero(r, ms));
 { // finti: i conti veri tornano, l'ospite vero prende il posto di un finto
@@ -23,6 +23,20 @@ const dormi = (ms) => new Promise((r) => vero(r, ms));
   z.impostaFinti(20); ok(Object.keys(z.S.giocatori).length === 16, 'pieno'); z.S.conti.a = 0; z.S.conti.bot1 = 100; z.S.conti.b = -100;
   z.nuovoGiocatore('c', { nome: 'C' }); ok(z.S.giocatori.c && z.finti().length === 13, 'posto'); z.togli('bot2'); ok(z.finti().length === 12, 'togli'); z.impostaFinti(13); ok(z.finti().length === 13, 'riaggiungi');
   z.impostaFinti(0); ok(z.S.conti.a === 300 && z.S.conti.b === -300 && z.S.conti.c === 0 && !z.S.contiVeri, 'conti veri'); console.log('finti ok'); }
+{ // Las Vegas: punteggi, soldi e regola delle carte uguali su molte mani
+  const L = await import('../js/giochi/lasvegas.js');
+  ok(L.punti(['d1a', 'c8a', 's3a']) === 14 && L.punti(['d1a', 'c1a', 's3a']) === 25 && L.punti(['d1a', 'c1a', 's1a']) === 33 && L.punti(['d10a', 'c9a']) === 20, 'punti lv');
+  const conta = { vegas: 0, solo: 0, diviso: 0 };
+  for (const n of [2, 4, 6, 10, 13]) {
+    const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = 'lasvegas'; let visto = 0, mano = 0; z.attendi = async () => { z.controlla(); await dormi(0); };
+    z.di = async (t) => { const m = z.S.m, E = m?.esito; if (E && m.nMano !== mano) { mano = m.nMano; visto++; conta[E.vegas ? 'vegas' : E.solo ? 'solo' : 'diviso']++;
+      ok(Object.values(E.quote).reduce((a, b) => a + b, 0) === E.tot, 'quote lv'); const u = m.centro.filter(Boolean).map(L.val); ok(new Set(u).size === u.length, 'centro doppio');
+      const tutte = [...Object.values(m.mani).flat().map((x) => x.c), ...m.centro.filter(Boolean)]; ok(new Set(tutte).size === tutte.length, 'doppie lv');
+      for (const p of m.fila) if (!m.fuori.includes(p)) for (const x of m.mani[p]) ok(x.via === u.includes(L.val(x.c)), 'scarto sbagliato'); } };
+    z.inizia(); const t = Date.now(); while (Date.now() - t < 2500 && !errs.length) await dormi(20); z.interrompi(); while (z.inCorso) await dormi(2);
+    ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore); ok(visto > 3, 'poche mani ' + visto); }
+  console.log('lasvegas ok', JSON.stringify(conta));
+}
 for (const n of [2, 3, 7, 12, 16]) for (const g of ['salta', 'minmax']) {
   const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10; z.S.cfg.minmax.dichiara = n % 2 ? 'giro' : 'segreta';
   z.attendi = async () => { z.controlla(); await dormi(0); }; z.di = async () => {};
