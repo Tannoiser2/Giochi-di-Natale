@@ -28,6 +28,14 @@ const COP = {
     ${fig(av('soldi_pioggia'), 90, 400, 620)}
     <div style="position:absolute;left:62px;right:62px;top:118px;height:272px;border-radius:44px;background:#8e1420;border:15px dotted #fff3c4;box-shadow:0 0 0 11px #c8202f,0 0 80px 26px #ff5e9a;text-align:center;font:132px/1 Rye;color:#ffe08a;text-shadow:0 0 26px #ffb703,0 6px 0 #4a070d;padding-top:0"><div style="margin-top:2px">Las</div><div style="margin-top:-14px">Vegas</div></div>
     ${luci(12)}${motto('Scarta tutto e sbanca!', '#3b1466')}${cornice}`,
+  perlina: `<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 58%,#7fd6d2,#1d7f8f 46%,#0b3a52)"></div>
+    <svg style="position:absolute;inset:0" width="800" height="1120"><defs><radialGradient id="pg" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#f6f1ea"/><stop offset=".8" stop-color="#cbc3da"/><stop offset="1" stop-color="#9d92b8"/></radialGradient></defs>
+      <g fill="#e9a6a0" stroke="#7d3b43" stroke-width="6">${Array.from({ length: 9 }, (_, i) => { const a = (-80 + i * 20) * Math.PI / 180; return `<path d="M400 1010 L${400 + 610 * Math.sin(a - 0.17)} ${1010 - 610 * Math.cos(a - 0.17)} Q${400 + 690 * Math.sin(a)} ${1010 - 690 * Math.cos(a)} ${400 + 610 * Math.sin(a + 0.17)} ${1010 - 610 * Math.cos(a + 0.17)}Z" fill="${i % 2 ? '#f0b8b0' : '#e59a96'}"/>`; }).join('')}</g>
+      ${Array.from({ length: 26 }, (_, i) => `<circle cx="${(i * 211) % 780 + 10}" cy="${330 + (i * 97) % 700}" r="${8 + (i * 5) % 15}" fill="#ffffff22" stroke="#ffffff66" stroke-width="2"/>`).join('')}</svg>
+    ${c(nap('d10'), 58, 500, 190, -19)}${c(nap('c7'), 552, 500, 190, 19)}${c(nap('b5'), 305, 420, 190, 0)}
+    ${fig(av('lente'), 130, 430, 550)}
+    <svg style="position:absolute;inset:0" width="800" height="1120">${Array.from({ length: 19 }, (_, i) => { const t = (i - 9) / 9; return `<circle cx="${400 + t * 330}" cy="${905 + 92 * (1 - t * t)}" r="${21 + 11 * (1 - Math.abs(t))}" fill="url(#pg)" stroke="#6b5a86" stroke-width="3"/>`; }).join('')}</svg>
+    ${luci(20)}${titolo('Perlina', 130, 176, '#fff6e0', '#0b3a52')}${motto('I conti devono tornare!', '#0b3a52')}${cornice}`,
 };
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 800, height: 1120 } });
 const ff = (n, f) => `@font-face{font-family:${n};src:url(data:font/woff2;base64,${b64(`${R}../font/${f}.woff2`)});font-weight:200 1000}`;

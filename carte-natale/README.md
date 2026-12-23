@@ -6,11 +6,12 @@ Giochi di carte da fare in famiglia: la **TV** (iPad o computer) è il tavolo co
 - **Salta cavallo**: una carta, tre vite. Tieni o scambi col vicino; il Cavallo fa saltare lo scambio a chi segue, il Re lo blocca (opzione: chiude tutto il giro). L'ultimo cambia col mazzo. La più bassa perde una vita; a pari merito la perdono tutti; ogni vita persa mette un'altra quota nel piatto (si può togliere); se cadrebbero tutti insieme si rigioca.
 - **Minimo e massimo**: due mazzi da poker più quattro jolly. Due carte (una coperta), tre giri di puntata e carta, un cambio a pagamento, ultima puntata, dichiarazione segreta. Asso 1/11, figure 0/10, jolly 0/12.
 - **Las Vegas**: tre carte a testa e quattro coperte al centro; scommesse, poi si scopre una carta alla volta e si scartano quelle dello stesso valore. Metà piatto al punteggio più basso, metà al più alto; chi finisce le carte prende tutto. Fino a 10 giocatori un mazzo, oltre due.
+- **Perlina**: tre carte a testa e tre scoperte sul tavolo; con le proprie bisogna fare lo stesso totale. Servito, cambio (una posta) o carta da gestire (due poste), poi una puntata mai più alta del piatto. Perlina, tris, scala, punto, un punto sopra o sotto; con un pareggio o nessun vincitore il piatto resta e chi ha lasciato rientra pagando la puntata.
 
 I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.
 
 ## Aggiungere un gioco
-Un file in `js/giochi/` con `prepara`, `mano`, `tv`, `evento`, `tel`, `opzioni`, `regole`, poi una riga in `js/giochi/elenco.js`. Stanza, soldi, domande ai telefoni, pausa e ripresa sono in `js/mazziere.js`.
+Un file in `js/giochi/` con `prepara`, `mano`, `tv`, `evento`, `tel`, `opzioni`, `regole`, poi una riga in `js/giochi/elenco.js`. La copertina si aggiunge in `tools/copertine.mjs`. Stanza, soldi, domande ai telefoni, pausa e ripresa sono in `js/mazziere.js`.
 
 ## Prove
 Dalla radice del repo `python3 -m http.server 8765`, poi `carte-natale/?tv&rete=locale&bot=8` (finti, senza telefoni; si aggiungono anche dalla sala con «Finti per prova»).

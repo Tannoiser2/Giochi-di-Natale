@@ -5,12 +5,13 @@ import { mescola, dividi, euro } from '../dati.js';
 import { esc } from '../comuni.js';
 import { faccia } from '../facce.js';
 import { elenco } from './salta.js';
-import { quote, soldi } from './minmax.js';
+import { soldi } from './minmax.js';
+import { giroScommesse, telScommesse } from '../scommesse.js';
 import { creaVoli, MANI } from '../voli.js';
 
 // carta: seme + numero + mazzo ('d7a')
 export const val = (c) => Number(c.slice(1, -1));
-const img = (c) => `mazzi/napoletane/${c ? c.slice(0, -1) : 'dorso'}.webp`;
+export const img = (c) => `mazzi/napoletane/${c ? c.slice(0, -1) : 'dorso'}.webp`;
 const PLURALE = { 1: 'gli assi', 8: 'i fanti', 9: 'i cavalli', 10: 'i re' }, UNA = { 1: 'un asso', 8: 'un fante', 9: 'un cavallo', 10: 'un re' };
 const plurale = (v) => PLURALE[v] || `i ${v}`, una = (v) => UNA[v] || `un ${v}`;
 // figure 10; un asso solo vale 1, due o più valgono 11 ciascuno
@@ -18,7 +19,7 @@ export function punti(carte) {
   const assi = carte.filter((c) => val(c) === 1).length;
   return carte.reduce((a, c) => a + (val(c) === 1 ? (assi > 1 ? 11 : 1) : val(c) > 7 ? 10 : val(c)), 0);
 }
-const mazzoDa = (n) => (n > 10 ? ['a', 'b'] : ['a']).flatMap((d) => ['d', 'c', 'b', 's'].flatMap((s) => Array.from({ length: 10 }, (_, i) => s + (i + 1) + d)));
+export const mazzoDa = (n, max = 10) => (n > max ? ['a', 'b'] : ['a']).flatMap((d) => ['d', 'c', 'b', 's'].flatMap((s) => Array.from({ length: 10 }, (_, i) => s + (i + 1) + d)));
 const attivi = (m) => m.fila.filter((u) => !m.fuori.includes(u));
 const mano_ = (m, u) => m.mani[u].filter((x) => !x.via).map((x) => x.c);
 const GIRI = ['1° giro', '2° giro', '3° giro', '4° giro', 'ultimo giro'];
@@ -48,60 +49,11 @@ async function mano(z) {
   z.evento('centro'); z.suona('gira');
   await z.attendi(1100);
 
-  const lascia = async (u) => {
-    m.fuori.push(u); m.detto[u] = 'lascio';
-    z.evento('lascia', { uid: u }); z.suona('peccato'); z.di('mmLascia', { nome: z.nome(u) });
-    await z.attendi(1000);
-    const r = attivi(m);
-    if (r.length === 2 && fila.length > 2) z.di('mmDue', { nome: z.nome(r[0]), altro: z.nome(r[1]) });
-  };
-  // ---- un giro di scommesse: parla per primo chi ha più carte, a partire da chi è di mano
   const scommesse = async (g) => {
-    Object.assign(m, { fase: 'puntata', giro: g, quota: 0, messo: {}, rilanci: 0, detto: {}, chi: null, lucida: null });
-    z.salva();
-    if (g === 4) await z.di('lvUltimo');
-    const dopo = (u) => { const a = attivi(m), i = a.indexOf(u); return [...a.slice(i + 1), ...a.slice(0, i)]; };
+    if (g === 4) { m.fase = 'puntata'; m.giro = 4; z.salva(); await z.di('lvUltimo'); }
     const a = attivi(m), piu = Math.max(...a.map((u) => mano_(m, u).length)), via = a.findIndex((u) => mano_(m, u).length === piu);
-    let coda = [...a.slice(via), ...a.slice(0, via)];
-    while (coda.length && attivi(m).length > 1) {
-      const u = coda.shift(), Q = quote(c);
-      m.chi = u;
-      z.suona('turno');
-      const deve = m.quota - (m.messo[u] || 0);
-      if (!m.quota) {
-        if (Math.random() < 0.6) z.di('lvParla', { nome: z.nome(u) });
-        const v = await z.chiedi(u, 'apre', { quote: Q }, {
-          valida: (_, x) => (x === 'passa' || Q.includes(x) ? x : undefined), predef: () => 'passa',
-          bot: () => { const f = forza(m, u); return f > 0.45 && Math.random() < 0.65 ? Q[Math.min(Q.length - 1, Math.floor(Math.random() * f * Q.length))] : 'passa'; },
-        });
-        if (v === 'passa') { m.detto[u] = 'busso'; z.suona('martello'); z.evento('bussa', { uid: u }); z.di('lvPassa', { nome: z.nome(u) }); await z.attendi(650); continue; }
-        m.quota = v; m.messo[u] = v; z.paga(u, v); m.detto[u] = euro(v);
-        z.evento('punta', { uid: u, v }); z.suona('moneta');
-        await z.di(v >= c.quotaMax && c.quotaMax >= 2 * c.quotaMin ? 'mmQuotaAlta' : 'mmQuota', { nome: z.nome(u), cifra: v });
-        coda = dopo(u); // devono rispondere tutti, anche chi aveva bussato
-        continue;
-      }
-      const ril = m.rilanci < c.rilanci ? Q.slice(0, 4).map((x) => m.quota + x) : [];
-      const v = await z.chiedi(u, 'vede', { deve, ril }, {
-        valida: (_, x) => (x === 'vede' || x === 'lascia' || ril.includes(x) ? x : undefined), predef: () => 'lascia',
-        bot: () => { const f = forza(m, u), r = Math.random(); if (f < 0.32 && r < 0.6) return 'lascia'; if (ril.length && f > 0.7 && r < 0.35) return ril[Math.floor(Math.random() * ril.length)]; return 'vede'; },
-      });
-      if (v === 'lascia') { await lascia(u); continue; }
-      if (v === 'vede') {
-        m.messo[u] = m.quota; z.paga(u, deve); m.detto[u] = 'vedo';
-        z.evento('punta', { uid: u, v: deve }); z.suona('moneta'); z.di('mmPaga', { nome: z.nome(u), cifra: deve });
-        await z.attendi(500);
-      } else {
-        const d = v - (m.messo[u] || 0);
-        m.quota = v; m.messo[u] = v; m.rilanci++; z.paga(u, d); m.detto[u] = 'rilancio a ' + euro(v);
-        z.evento('punta', { uid: u, v: d, ril: true }); z.suona('offerta');
-        await z.di('mmRilancia', { nome: z.nome(u), cifra: v });
-        coda = dopo(u);
-      }
-    }
-    m.chi = null;
-    z.salva();
-    return attivi(m).length > 1;
+    m.lucida = null;
+    return giroScommesse(z, m, c, { giro: g, coda: [...a.slice(via), ...a.slice(0, via)], forza: (u) => forza(m, u) }); // parla per primo chi ha più carte
   };
 
   let aperta = await scommesse(0), vegas = [];
@@ -187,8 +139,8 @@ async function mano(z) {
 
 // ------------------------------------------------------------------ TV
 const AREA = { w: 1376, y: 338, h: 574, sp: 12 }, G = { w: 256, h: 400 };
-const volo = creaVoli({ ...G, dorso: img(), faccia: img });
-function disponi(n) {
+export const volo = creaVoli({ ...G, dorso: img(), faccia: img });
+export function disponi(n) {
   let meglio = null;
   for (let col = 1; col <= 4; col++) {
     const rig = Math.ceil(n / col), w = (AREA.w - (col - 1) * AREA.sp) / col, h = Math.min(290, (AREA.h - (rig - 1) * AREA.sp) / rig);
@@ -199,9 +151,9 @@ function disponi(n) {
   const { col, rig, w, h, k } = meglio, y0 = AREA.y + (AREA.h - rig * h - (rig - 1) * AREA.sp) / 2;
   return { k, posti: Array.from({ length: n }, (_, i) => { const r = Math.floor(i / col), q = r === rig - 1 ? n - r * col : col, x0 = (AREA.w - q * w - (q - 1) * AREA.sp) / 2; return { x: x0 + (i - r * col) * (w + AREA.sp), y: y0 + r * (h + AREA.sp), w, h }; }) };
 }
-const posto = (i, cls = '') => `<div class="sl ${cls}" data-i="${i}"><div class="gira"><img class="retro" src="${img()}" alt=""><img class="fronte" alt=""></div></div>`;
-const metti = (s, ha, c) => { s.classList.toggle('ha', ha); s.classList.toggle('vista', !!c); if (c) { const f = s.querySelector('.fronte'); if (f.dataset.c !== c) { f.dataset.c = c; f.src = img(c); } } };
-const et = (S, u) => `<b class="et" style="--c:${S.giocatori[u]?.colore}">${esc(S.giocatori[u]?.nome || '')}</b>`;
+export const posto = (i, cls = '') => `<div class="sl ${cls}" data-i="${i}"><div class="gira"><img class="retro" src="${img()}" alt=""><img class="fronte" alt=""></div></div>`;
+export const metti = (s, ha, c) => { s.classList.toggle('ha', ha); s.classList.toggle('vista', !!c); if (c) { const f = s.querySelector('.fronte'); if (f.dataset.c !== c) { f.dataset.c = c; f.src = img(c); } } };
+export const et = (S, u) => `<b class="et" style="--c:${S.giocatori[u]?.colore}">${esc(S.giocatori[u]?.nome || '')}</b>`;
 
 function tv(box, S, ch) {
   const m = S.m;
@@ -292,11 +244,8 @@ function tel(S, me) {
   if (fuori) return { alto: '<div class="avviso">Hai lasciato la mano. Guarda la TV!</div>', carte: '' };
   const somma = h.length === 3 ? `<div class="somma"><span>punti <b>${punti(viva)}</b></span><span>${viva.length === 1 ? 'ultima carta!' : `${viva.length} carte`}</span></div>` : '';
   let alto, sotto = '';
-  if (tocca === 'apre') { alto = '<div class="avviso oro">Punti o bussi?</div>'; sotto = `<div class="gr">${ch.quote.map((q) => bt(q, euro(q), 'oro')).join('')}</div>${bt('passa', 'Busso', 'chiaro')}`; }
-  else if (tocca === 'vede') {
-    alto = `<div class="avviso oro">Puntata ${euro(m.quota)}${m.messo[me] ? `<small>ne hai già messi ${euro(m.messo[me])}</small>` : ''}</div>`;
-    sotto = `<div class="due">${bt('lascia', 'Lascio', 'scuro')}${bt('vede', `Vedo<small>${euro(ch.deve)}</small>`, 'oro')}</div>${ch.ril.length ? `<div class="gr g${ch.ril.length}">${ch.ril.map((q) => bt(q, `<small>rilancio a</small>${euro(q)}`, 'verde')).join('')}</div>` : ''}`;
-  } else {
+  if (tocca === 'apre' || tocca === 'vede') ({ alto, sotto } = telScommesse(m, me, ch, tocca));
+  else {
     const c = m.fase === 'scopre' && m.centro[m.lucida], mia = c && h.some((x) => x.via && val(x.c) === val(c));
     alto = `<div class="avviso ${mia ? 'oro' : ''}">${mia ? `Hai scartato ${una(val(c))}!` : c ? `È uscito ${una(val(c))}` : m.chi ? `Tocca a ${esc(S.giocatori[m.chi]?.nome || '')}` : h.length < 3 ? 'Si danno le carte...' : 'Guarda la TV'}</div>`;
   }

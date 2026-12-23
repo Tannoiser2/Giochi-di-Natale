@@ -72,7 +72,7 @@ export const FRASI = {
   mmSolo: [['ride', 'occhiolino', 'soldi_pioggia', 'carretto'], ['Sono scappati tutti! {nome} prende {cifra} senza scoprire le carte.', 'Che bluff! O forse no. {cifra} a {nome}!', 'Fortuna sfacciata: {nome} si prende {cifra}!', 'Tutti a casa! {nome} resta solo con {cifra}.']],
   // ------------------------------------------------------------ Las Vegas
   lvInizio: [['carta', 'megafono', 'soldi', 'pergamena'], ['Benvenuti a Las Vegas! Tre carte a testa, comincia {nome}.', 'Luci, neon e panettone: mano numero {k}!', 'Mano numero {k}. Posta nel piatto e tre carte a testa!', 'Si vola nel Nevada! È di mano {nome}.', 'Tre a voi e quattro al centro: la fortuna faccia il resto.']],
-  lvParla: [['indica', 'mercato', 'parla', 'orecchio', 'indica_b'], ['Parola a {nome}: punti o bussi?', '{nome}, si gioca o si bussa?', 'Tocca a {nome}. Las Vegas ti guarda!', '{nome}, fai la tua mossa!', 'Allora {nome}, quanto ti senti fortunato?']],
+  lvParla: [['indica', 'mercato', 'parla', 'orecchio', 'indica_b'], ['Parola a {nome}: punti o bussi?', '{nome}, si gioca o si bussa?', 'Tocca a {nome}. Ti guardano tutti!', '{nome}, fai la tua mossa!', 'Allora {nome}, quanto ti senti fortunato?']],
   lvPassa: [['pensa', 'attesa_b', 'occhiolino', 'orecchio', 'pensieroso'], ['{nome} bussa.', 'Toc toc! {nome} passa.', '{nome} bussa e aspetta.', 'Chi è? È {nome} che bussa!', '{nome} fa il prudente.', '{nome} passa la parola.']],
   lvScopre: [['carta', 'carta_b', 'tensione', 'rullo', 'busta'], ['Scopriamo la carta numero {k}...', 'Occhi al centro!', 'E dal centro esce...', 'Giro la carta... chi la spera?', 'Vediamo chi si alleggerisce!', 'Rullo di tamburi per la carta numero {k}!']],
   lvDoppia: [['sorpreso', 'conta2', 'martello'], ['Ancora {carta}? Già visto: ne prendo un\'altra dal mazzo!', '{carta}, di nuovo! Non vale, si sostituisce.']],
@@ -86,6 +86,23 @@ export const FRASI = {
   lvVegas: [['trofeo', 'soldi_pioggia', 'festeggia'], ['LAS VEGAS! {nome} non ha più carte e si prende {cifra}!', 'Jackpot! {nome} sbanca il casinò: {cifra}!', 'Las Vegas per {nome}! Tutto il piatto, {cifra}, e gli altri a bocca asciutta!']],
   lvVegasN: [['wow', 'doppietta', 'festeggia'], ['Doppio Las Vegas! {nome} si dividono {cifra}!']],
   lvPari: [['stretta', 'sorpreso'], ['Tutti con {k}! Si dividono {cifra} da buoni amici.']],
+
+  // ------------------------------------------------------------ Perlina
+  scelto_perlina: [['lente', 'busta_premio', 'affare'], ['Perlina! Chi pesca le carte giuste trova il tesoro.', 'Perlina: si conta, si cambia e si spera!', 'Una perla di gioco: Perlina!']],
+  peInizio: [['carta', 'pergamena', 'megafono'], ['Mano numero {k}. Tre carte a testa, comincia {nome}.', 'Si va a caccia di perle! Apre {nome}.', 'Tre a voi e tre sul tavolo: fate bene i conti!']],
+  peRidai: [['soldi', 'soldi_pioggia', 'affare'], ['Il piatto è ancora lì, con {cifra}: si ridà!', 'Nessuno l\'ha preso: {cifra} vi aspettano ancora!']],
+  peRientra: [['mercato', 'orecchio', 'soldi'], ['Il piatto resta: {cifra}! Chi era uscito vuole rientrare?', 'Ripensamenti? Nel piatto ci sono {cifra}!']],
+  peTrisTavolo: [['wow', 'sorpreso'], ['Un tris sul tavolo! Non vale, si ridanno.']],
+  peTotale: [['indica', 'conta1', 'lente', 'pensa'], ['Bisogna fare {k}!', 'Fuori le dita: il totale è {k}!', 'Il numero magico è {k}.', '{k}! Contate le vostre, senza barare.']],
+  peTurno: [['parla', 'indica', 'orecchio', 'mercato', 'indica_b'], ['{nome}: servito, cambio o ne vuoi una in più?', 'Tocca a {nome}. I conti tornano?', '{nome}, quanto ti manca?', 'Allora {nome}, si cambia o si sta?', '{nome}, usa pure le dita dei piedi.']],
+  peServito: [['sorpreso', 'pensieroso', 'occhiolino', 'applaude'], ['{nome} è servito! Ahi ahi...', 'Servito! {nome} ha già fatto i conti.', '{nome} non tocca niente. O ha la perla, o bluffa.', '{nome} sta servito e guarda il soffitto.']],
+  peCambia: [['carta', 'affare', 'busta', 'carta_b'], ['{nome} cambia una carta per {cifra}.', 'Via una, dentro un\'altra per {nome}!', '{nome} butta e pesca. Speriamo!', 'Una carta nuova per {nome}!']],
+  peGestisce: [['doppietta', 'lente', 'busta_premio', 'soldi'], ['{nome} ne vuole una in più: {cifra}!', '{nome} paga doppio e sceglie con calma.', 'Carta da gestire per {nome}. Che signore!']],
+  pePuntata: [['soldi', 'tensione', 'mercato'], ['Adesso si punta: mai più del piatto!', 'Conti fatti? Allora fuori i soldi!', 'Chi ha la perla lo dimostri: si punta!']],
+  peVince: [['trofeo', 'festeggia', 'applaude', 'brindisi'], ['Vince {nome} con {carta}: {cifra}!', '{nome} ha {carta} e si prende {cifra}!', 'I conti tornano solo a {nome}: {carta}, e {cifra} in tasca!']],
+  pePerlina: [['wow', 'soldi_pioggia', 'trofeo'], ['PERLINA! {nome} ha le stesse carte del tavolo e prende {cifra}!', 'Una perla rara! Perlina di {nome}: {cifra}!']],
+  pePari: [['sorpreso', 'conta2', 'duello'], ['Pareggio tra {nome}: il piatto resta lì!', 'Pari e patta tra {nome}! {cifra} restano nel piatto.']],
+  peNessuno: [['triste_b', 'ride', 'pensa', 'disperato'], ['Nessuno ci è arrivato! {cifra} restano nel piatto.', 'Tutti fuori strada: in matematica quattro!', 'Neanche per sbaglio! Il piatto resta.']],
 
   doppietta: [['doppietta'], ['Vai di doppietta, {nome}!', '{nome} non si ferma più: doppietta!', 'E sono due! {nome} fa doppietta!']],
   tripletta: [['tripletta', 'carretto'], ['Vai di tripletta, {nome}! Tre su tre!', 'Ancora {nome}! Qualcuno controlli le maniche!']],

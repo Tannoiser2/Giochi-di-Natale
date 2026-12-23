@@ -15,7 +15,7 @@ const db = {}; const rete = { uid: 'tv', get: async (p) => db[p] ?? null, set: a
 let ev = {}, errs = [];
 const vista = { aggiorna(S) {
   const somma = Object.values(S.conti).reduce((a, b) => a + b, 0) + S.piatto; if (somma !== 0) errs.push('soldi ' + somma);
-  const m = S.m; if (m?.mani && S.gioco !== 'lasvegas') { const c = Object.entries(m.mani).flatMap(([u, h]) => m.fuori.includes(u) ? [] : (h.prime || [h.coperta, ...h.scoperte])); if (new Set(c).size !== c.length) errs.push('carte doppie'); if (m.fase === 'esito' && !m.esito.solo) for (const u of m.fila) if (!m.fuori.includes(u) && m.mani[u].scoperte.length !== 4) errs.push('non 5 carte'); if (JSON.stringify(S).length > 30000) errs.push('stato grande'); }
+  const m = S.m; if (m?.mani && S.gioco === 'minmax') { const c = Object.entries(m.mani).flatMap(([u, h]) => m.fuori.includes(u) ? [] : (h.prime || [h.coperta, ...h.scoperte])); if (new Set(c).size !== c.length) errs.push('carte doppie'); if (m.fase === 'esito' && !m.esito.solo) for (const u of m.fila) if (!m.fuori.includes(u) && m.mani[u].scoperte.length !== 4) errs.push('non 5 carte'); if (JSON.stringify(S).length > 30000) errs.push('stato grande'); }
   if (m?.carte) { const c = Object.values(m.carte); if (new Set(c).size !== c.length) errs.push('doppie salta'); } }, mazziere() {}, evento(e) { ev[e.tipo] = (ev[e.tipo] || 0) + 1; } };
 const dormi = (ms) => new Promise((r) => vero(r, ms));
 { // finti: i conti veri tornano, l'ospite vero prende il posto di un finto
@@ -36,6 +36,21 @@ const dormi = (ms) => new Promise((r) => vero(r, ms));
     z.inizia(); const t = Date.now(); while (Date.now() - t < 2500 && !errs.length) await dormi(20); z.interrompi(); while (z.inCorso) await dormi(2);
     ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore); ok(visto > 3, 'poche mani ' + visto); }
   console.log('lasvegas ok', JSON.stringify(conta));
+}
+{ // Perlina: graduatoria, piatto che resta e rientri
+  const { combina: K } = await import('../js/giochi/perlina.js'), T = ['d10a', 'c7a', 'b5a'];
+  const cat = (k, d) => K(k, T, d).cat;
+  ok(cat(['c10a', 'd7a', 's5a']) === 5 && cat(['c4a', 'd4a', 's4a']) === 4 && cat(['c3a', 'c5a', 'c4a']) === 3 && cat(['c6a', 'd6a', 's10a']) === 2 && cat(['c6a', 'd5a', 's10a']) === 1 && cat(['c1a', 'd5a', 's10a']) === 0, 'graduatoria');
+  ok(cat(['c8a', 's8a', 'c2a'], true) === 2 && cat(['c8a', 's8a', 'c2a']) === 0 && K(['c10a', 'd6a', 's6a'], T).forza === 21, 'figure');
+  const conta = { solo: 0, vince: 0, pari: 0, nessuno: 0, riporto: 0 };
+  for (const n of [2, 3, 6, 9, 14]) {
+    const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = 'perlina'; if (n === 6) z.S.cfg.perlina.figure = 'dieci'; let mano = 0, visto = 0; z.attendi = async () => { z.controlla(); await dormi(0); };
+    z.di = async () => { const m = z.S.m, E = m?.esito; if (E && m.nMano !== mano) { mano = m.nMano; visto++; conta[E.solo ? 'solo' : E.cat ? 'vince' : E.pari ? 'pari' : 'nessuno']++; if (m.riporto) conta.riporto++;
+      ok(!m.porta || z.S.piatto === E.tot, 'piatto che resta'); for (const u of m.fila) if (!m.fuori.includes(u)) ok(m.mani[u].length === 3, 'tre carte');
+      const tutte = [...m.fila.filter((u) => !m.fuori.includes(u)).flatMap((u) => m.mani[u]), ...m.centro]; ok(new Set(tutte).size === tutte.length, 'doppie perlina'); } };
+    z.inizia(); const t = Date.now(); while (Date.now() - t < 2500 && !errs.length) await dormi(20); z.interrompi(); while (z.inCorso) await dormi(2);
+    ok(!errs.length, errs[0]); ok(!globalThis.__errore, globalThis.__errore); ok(visto > 3, 'poche mani ' + visto); ok(!z.S.piatto && Object.values(z.S.conti).reduce((a, b) => a + b, 0) === 0, 'rimborso'); }
+  console.log('perlina ok', JSON.stringify(conta));
 }
 for (const n of [2, 3, 7, 12, 16]) for (const g of ['salta', 'minmax']) {
   const z = new Mazziere(rete, vista); await z.nuovaStanza(); z.impostaFinti(n); z.S.gioco = g; if (n === 7) z.S.cfg.minmax.quotaMin = 10; z.S.cfg.minmax.dichiara = n % 2 ? 'giro' : 'segreta';
