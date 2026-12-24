@@ -1,4 +1,5 @@
 // La partita (gira sulla TV): giocatori, passaggio dei quaderni, tempi, svelamento, voti.
+import { FINTI } from '../../js/finti.js';
 import { RADICE, nuovoCodice } from './rete.js';
 import { ACCEL, FRASI, TINTE, VUOTA, caso, detto, mescola, scarabocchioFinto } from './dati.js';
 import { codifica } from './tela.js';
@@ -46,7 +47,7 @@ export class Partita {
     const S = this.S;
     if (!g?.nome || S.giocatori[uid]) return;
     const usati = Object.values(S.giocatori).map((x) => x.nome.toLowerCase());
-    let nome = String(g.nome).trim().slice(0, 12) || 'Ospite';
+    let nome = String(g.nome).trim().slice(0, 14) || 'Ospite';
     for (let k = 2, b = nome; usati.includes(nome.toLowerCase()); k++) nome = `${b} ${k}`;
     const n = Object.keys(S.giocatori).length;
     S.giocatori[uid] = { nome, tinta: TINTE[n % TINTE.length], bot };
@@ -59,7 +60,7 @@ export class Partita {
     delete this.S.giocatori[uid]; delete this.S.punti[uid];
     this.rete.remove(`${this.p}/giocatori/${uid}`); this.salva();
   }
-  finti(n) { ['Nonna Pina', 'Zio Carlo', 'Giulia', 'Marco', 'Zia Rosa', 'Luca', 'Anna', 'Nonno Ugo', 'Sofia', 'Paolo', 'Elena', 'Matteo', 'Chiara', 'Franco', 'Irene', 'Tommaso'].slice(0, n).forEach((nome, i) => this.entra('bot' + i, { nome }, true)); }
+  finti(n) { FINTI.slice(0, n).forEach(([nome], i) => this.entra('bot' + i, { nome }, true)); }
   regola(k, v) { this.S.cfg[k] = v; if (k === 'voce' && !v) zitto(); localStorage.setItem('scar_cfg', JSON.stringify(this.S.cfg)); this.salva(); }
 
   // ------------------------------------------------------------ tempi

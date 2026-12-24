@@ -2,6 +2,7 @@
 // svelamento e premiazione. Gira sul dispositivo collegato alla TV (iPad).
 import { RADICE, nuovoCodice } from './rete.js';
 import { ACCEL, CARTE, CARTA, INDIZI, COLORI, euro, euroParlato, mescola, caso, RIPARTIZIONE, vincentiPerGiocatori, conArticolo } from './dati.js';
+import { FINTI } from '../../js/finti.js';
 import { segna } from '../../js/serata.js';
 import { frase } from './frasi.js';
 import { parla, zitto, suona } from './suoni.js';
@@ -200,11 +201,10 @@ export class Banditore {
     this.vista.aggiorna(S);
   }
   aggiungiBot(n) {
-    const nomi = ['Nonna Pina', 'Zio Gino', 'Zia Carla', 'Nonno Beppe', 'Cugino Leo', 'Marta', 'Babbo', 'Mamma'];
     for (let i = 0; i < n; i++) {
       const uid = 'bot' + (this.bot.length + 1);
       this.bot.push(uid);
-      this.nuovoGiocatore(uid, { nome: nomi[(this.bot.length - 1) % nomi.length], bot: true });
+      this.nuovoGiocatore(uid, { nome: FINTI[(this.bot.length - 1) % FINTI.length][0], bot: true });
     }
   }
 

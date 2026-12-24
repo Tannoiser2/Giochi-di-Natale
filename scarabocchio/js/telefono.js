@@ -18,7 +18,7 @@ export class Telefono {
   }
   chiediNome() {
     this.chiave = null;
-    this.r.innerHTML = `<div class="tel">${TITOLO}<div class="foglietto"><h2>Come ti chiami?</h2><input id="nome" maxlength="12" autocomplete="nickname" placeholder="Il tuo nome" value="${esc(localStorage.getItem('scar_nome') || '')}"><button class="tasto" id="ok">Entra</button></div></div>`;
+    this.r.innerHTML = `<div class="tel">${TITOLO}<div class="foglietto"><h2>Come ti chiami?</h2><input id="nome" maxlength="14" autocomplete="nickname" placeholder="Il tuo nome" value="${esc(localStorage.getItem('scar_nome') || '')}"><button class="tasto" id="ok">Entra</button></div></div>`;
     const i = this.r.querySelector('#nome');
     const vai = async () => {
       const nome = i.value.trim(); if (!nome) { i.focus(); return; }

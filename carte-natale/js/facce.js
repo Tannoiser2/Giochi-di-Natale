@@ -1,6 +1,7 @@
 // Le facce dei giocatori, nello stesso stile del banditore (Kling, vedi tools/facce.py), con l'espressione che cambia:
 // normale, felice, triste, sorpreso.
 const FACCE = ['nonna', 'nonno', 'zio', 'zia', 'papa', 'mamma', 'ragazzo', 'ragazza', 'bimbo', 'bimba', 'elfo', 'babbo', 'renna', 'pupazzo', 'gatto', 'cane'];
+export const FACCEFINTI = ['nonna2', 'nonna3', 'nonno2', 'nonno3']; // solo per i giocatori finti (tools/varianti.py)
 const UMORI = ['normale', 'felice', 'triste', 'sorpreso'], pronte = {};
 const disegno = (id, umore) => {
   // le altre espressioni si caricano subito, così al cambio la faccia non lampeggia
@@ -20,5 +21,5 @@ export function faccia(id, umore = 'normale') {
     return f ? `<i class="faccia selfie u-${umore}"><img src="${f}" alt=""></i>` : disegno('pupazzo', umore);
   }
   if (id === 'stefano') return `<i class="faccia foto"><img src="../avatar/${POSE[umore]}.webp" alt=""></i>`;
-  return disegno(FACCE.includes(id) ? id : 'zio', umore);
+  return disegno(FACCE.includes(id) || FACCEFINTI.includes(id) ? id : 'zio', umore);
 }
