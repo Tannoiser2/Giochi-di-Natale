@@ -20,6 +20,7 @@ const migliore = (h, vietata = null) => h.map((c, i) => [i, punti(senza(h, i)), 
 
 async function prepara(z) {
   const S = z.S, c = S.cfg.trentuno, g = z.presenti();
+  c.primo ??= false; c.soglia ??= 0; // tavoli aperti prima che ci fossero queste regole
   for (const u of g) z.paga(u, c.quota);
   S.m = { ordine: g, vite: Object.fromEntries(g.map((u) => [u, c.vite])), mazziere: g[g.length - 1], giro: 0, fila: g, mani: {}, scarto: null, chi: null, bussa: null, persi: [], esiti: {}, detto: {}, scoperti: false, vince: null, fase: 'dai' };
   z.salva();
@@ -51,8 +52,9 @@ async function mano(z) {
     m.chi = u; m.detto[u] = '';
     z.suona('turno');
     if (Math.random() < 0.5) z.di(m.bussa ? 'trUltimo' : 'trTurno', { nome: z.nome(u) });
-    const puo = !m.bussa;
-    const v = await z.chiedi(u, 'tira', { puo }, {
+    m.primo = c.primo === false && turni <= fila.length; // prima di bussare tutti devono aver giocato una volta
+    const basta = punti(h) >= (c.soglia || 0), puo = !m.bussa && !m.primo && basta, no = m.bussa || puo ? '' : m.primo ? 'Si bussa dal secondo giro' : `Per bussare servono ${c.soglia} punti`;
+    const v = await z.chiedi(u, 'tira', { puo, no }, {
       valida: (_, x) => (x === 'mazzo' || x === 'scarto' || (x === 'bussa' && puo) ? x : undefined), predef: () => 'mazzo',
       bot: () => { const p = punti(h), con = migliore([...h, m.scarto], m.scarto)?.[1] || 0; if (puo && turni > fila.length / 2 && p >= 26 - Math.floor(turni / fila.length) * 1.5 + (Math.random() < 0.4 ? 2 : 0)) return 'bussa'; return con > p + 2 ? 'scarto' : 'mazzo'; },
     });
@@ -180,7 +182,7 @@ function stato(S, m) {
   if (m.fase === 'dai') return 'Tre carte a testa: contano solo quelle dello stesso seme';
   if (m.fase === 'mostra') return m.trentuno ? `${m.trentuno.map((u) => et(S, u)).join(' ')} ha fatto trentuno!` : 'Giù le carte!';
   if (!m.chi) return '';
-  return m.bussa ? `${et(S, m.chi)} gioca l'ultimo giro` : `${et(S, m.chi)} pesca, prende lo scarto o bussa?`;
+  return m.bussa ? `${et(S, m.chi)} gioca l'ultimo giro` : m.primo ? `${et(S, m.chi)} pesca o prende lo scarto? Si bussa dal secondo giro` : `${et(S, m.chi)} pesca, prende lo scarto o bussa?`;
 }
 function lato(S) { return S.m ? `<div class="cpiatto"><small>nel piatto</small><b id="mmPiatto">${euro(S.m.vince ? S.m.totale : S.piatto)}</b><span></span></div>` : ''; }
 function evento(box, e, S) {
@@ -220,7 +222,7 @@ function tel(S, me, sel) {
   else if (m.scoperti) alto = `<div class="avviso oro">${m.trentuno?.includes(me) ? 'TRENTUNO!' : 'Salvo!'}<small>avevi ${m.esiti[me]}</small></div>`;
   else if (tocca === 'tira') {
     alto = `<div class="avviso oro">Tocca a te!${m.bussa ? '<small>ultimo giro: hanno bussato</small>' : ''}</div><div class="pesca"><button data-r='"mazzo"'><img src="${img()}" alt=""><b>pesca</b></button>${m.scarto ? `<button data-r='"scarto"'><img src="${img(m.scarto)}" alt=""><b>prendi</b></button>` : ''}</div>`;
-    sotto = ch.puo ? bt('bussa', 'Busso', 'rosso') : '';
+    sotto = ch.puo ? bt('bussa', 'Busso', 'rosso') : ch.no ? `<div class="somma" style="margin:0 auto"><span>${ch.no}</span></div>` : '';
   } else if (butta) { alto = '<div class="avviso oro">Tocca la carta da scartare</div>'; sotto = s === undefined ? '' : bt(s, 'Scarto questa', 'oro'); } else alto = `<div class="avviso">${m.bussa === me ? 'Hai bussato: ora tocca agli altri.' : m.chi ? `Tocca a ${esc(S.giocatori[m.chi]?.nome || '')}` : 'Si danno le carte...'}${m.bussa && m.bussa !== me ? `<small>${esc(S.giocatori[m.bussa]?.nome || '')} ha bussato!</small>` : ''}</div>`;
   return { alto: vite + alto + conto, carte, sotto };
 }
@@ -228,14 +230,16 @@ function tel(S, me, sel) {
 export default {
   id: 'trentuno', nome: 'Trentuno', min: 2, copertina: 'img/cop_trentuno.webp',
   breve: 'Tre carte dello stesso seme, e bussa!',
-  cfg: { quota: 100, vite: 3, vitaPaga: true, bussaPerde: 1 },
+  cfg: { quota: 100, vite: 3, vitaPaga: true, bussaPerde: 1, primo: false, soglia: 0 },
   opzioni: [
     { k: 'quota', t: 'Quota a testa', val: [10, 20, 50, 100, 150, 200, 300, 500], f: euro },
     { k: 'vite', t: 'Vite', val: [1, 2, 3, 4, 5], f: String },
     { k: 'vitaPaga', t: 'Ogni vita persa', val: [false, true], f: (v) => (v ? 'una quota' : 'non costa') },
+    { k: 'primo', t: 'Bussare al primo giro', val: [false, true], f: (v) => (v ? 'si può' : 'vietato') },
+    { k: 'soglia', t: 'Punti per bussare', val: [0, 21, 25], f: (v) => (v ? `almeno ${v}` : 'liberi') },
     { k: 'bussaPerde', t: 'Chi bussa ed è ultimo', val: [1, 2], f: (v) => (v > 1 ? 'perde 2 vite' : 'perde 1 vita') },
   ],
-  regole: ['Contano solo le carte dello <b>stesso seme</b>: asso 11, figure 10. Il massimo è 31.', 'Al tuo turno peschi dal mazzo o prendi lo scarto, poi scarti una carta. Oppure <b>bussi</b>.',
+  regole: ['Contano solo le carte dello <b>stesso seme</b>: asso 11, figure 10. Il massimo è 31.', 'Al tuo turno peschi dal mazzo o prendi lo scarto, poi scarti una carta. Dal secondo giro puoi anche <b>bussare</b>.',
     'Quando uno bussa, gli altri giocano ancora fino a tornare a lui. Poi il più basso perde una vita.', 'Chi fa <b>31</b> scopre subito: perdono una vita tutti gli altri. Vince chi resta.'],
   prepara, arrivi, mano, tv, lato, evento, tel,
 };
