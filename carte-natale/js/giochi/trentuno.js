@@ -84,8 +84,9 @@ async function mano(z) {
     z.evento('scarta', { uid: u, i: b, carta: via }); z.suona('volo');
     await z.attendi(750);
     h.splice(b, 1); scarti.push(via); m.scarto = via;
+    if (b < 3) z.evento('stringe', { uid: u, i: b }); // la quarta carta prende il posto di quella scartata
     z.salva();
-    await z.attendi(250);
+    await z.attendi(b < 3 ? 600 : 250);
     if (punti(h) === 31) tr = [u];
   }
 
@@ -194,7 +195,11 @@ function evento(box, e, S) {
   else if (e.tipo === 'primo') va(mazzo(), dove(pila, box), S.m.scarto, { r1: 180, fine: copre(pila) });
   else if (e.tipo === 'pesca' && slot(3)) va(mazzo(), dove(slot(3), box), null, { fine: copre(slot(3)) });
   else if (e.tipo === 'prende' && slot(3)) va(dove(pila, box), dove(slot(3), box), e.carta, { r0: 180, r1: 0, fine: copre(slot(3)) });
-  else if (e.tipo === 'scarta' && slot(e.i)) { const s = slot(e.i); s.classList.add('partita'); va(dove(s, box), dove(pila, box), e.carta, { r0: 0, r1: 180, fine: () => setTimeout(() => s.classList.remove('partita'), 120) }); } else if (e.tipo === 'bussa') {
+  else if (e.tipo === 'stringe' && g) {
+    const q = slot(3), s = slot(e.i), w = s.offsetWidth, f = dove(slot(2), box), a = dove(s, box);
+    s.classList.remove('partita'); s.dataset.fermo = 1; setTimeout(() => delete s.dataset.fermo, 700);
+    va({ x: f.x + w + 6, y: f.y, k: f.k }, a, null, { su: 0, dur: 420, fine: copre(s) }); q.classList.remove('partita');
+  } else if (e.tipo === 'scarta' && slot(e.i)) { const s = slot(e.i); s.classList.add('partita'); va(dove(s, box), dove(pila, box), e.carta, { r0: 0, r1: 180, fine: () => setTimeout(() => { if (!s.dataset.fermo) s.classList.remove('partita'); }, 120) }); } else if (e.tipo === 'bussa') {
     g?.animate([{ transform: 'none' }, { transform: 'translate(-9px,5px)' }, { transform: 'translate(9px,-5px)' }, { transform: 'none' }], { duration: 170, iterations: 5 });
   } else if (e.tipo === 'paga') {
     const P = document.querySelector('#mmPiatto'), B = box.getBoundingClientRect(), k = B.width / box.offsetWidth, p = P?.getBoundingClientRect();

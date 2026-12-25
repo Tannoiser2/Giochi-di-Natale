@@ -105,13 +105,13 @@ function dentro(url, id, ripreso = false) {
   document.body.appendChild(quadro);
   f.src = url;
   f.onload = () => { try { f.contentWindow.focus(); if (fuori) esci(f.contentWindow, id); } catch (e) { /* ok */ } };
-  app.inert = true;
+  app.inert = true; setTimeout(() => { if (quadro) app.style.visibility = 'hidden'; }, 600);
   if (!ripreso) { ingrandisci(); history.pushState({ vai: url.replace('apri=nuovo', 'apri=riprendi').replace(/&bot=\d+/, ''), id }, ''); }
 }
 function chiudi(id) {
   if (!quadro) return;
   try { quadro.querySelector('iframe').contentWindow.speechSynthesis?.cancel(); } catch (e) { /* ok */ }
-  quadro.remove(); quadro = null; app.inert = false;
+  quadro.remove(); quadro = null; app.inert = false; app.style.visibility = '';
   const n = TUTTI.findIndex((g) => g.id === id); if (n >= 0) ora = n;
   colCodice = false; posa(); cercaTavoli();
   if (history.state?.vai) history.back();

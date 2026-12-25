@@ -22,7 +22,7 @@ export class VistaTV {
       <header class="insegna" id="insegna"></header>
       <div class="codice-mini" id="mini"></div>
       <div class="mazziere"><div class="fumetto" id="fumetto"><span></span></div>
-        <div class="avatar" id="avatar"><img id="ferma" src="../avatar/saluta.webp" alt=""><img id="anim" alt=""></div><div class="bancone"><b>IL MAZZIERE</b></div></div>
+        <div class="avatar" id="avatar"><img class="su" src="../avatar/saluta.webp" alt=""><img alt=""></div><div class="bancone"><b>IL MAZZIERE</b></div></div>
       <main class="campo" id="campo"></main>
       <div class="sala" id="sala"></div>
       <div class="conti" id="conti"></div>
@@ -169,9 +169,20 @@ export class VistaTV {
     this._posa = n;
     const moto = ['festeggia', 'wow', 'trofeo', 'soldi_pioggia', 'doppietta', 'tripletta'].includes(n) ? 'salti' : ['martello', 'disperato', 'campanella', 'sorpreso'].includes(n) ? 'scossa' : 'mossa', av = this.$('avatar');
     av.classList.remove('salti', 'scossa', 'mossa'); void av.offsetWidth; av.classList.add(moto);
-    const a = SIMILE[n] || n, an = this.$('anim'), box = this.$('avatar');
-    this.$('ferma').src = `../avatar/${n}.webp`;
-    if (this.pronte[a]) { if (an.dataset.n !== a) { an.dataset.n = a; an.src = `../avatar/anim/${a}.webp`; } box.classList.add('animato'); } else box.classList.remove('animato');
+    const a = SIMILE[n] || n;
+    this.mostra(this.pronte[a] ? `../avatar/anim/${a}.webp` : `../avatar/${n}.webp`);
+  }
+  // due immagini che si danno il cambio: la nuova si vede solo quando è pronta, così il mazziere non sparisce mai per un attimo
+  async mostra(src) {
+    if (this._src === src) return;
+    this._src = src;
+    const [ora, poi] = [...this.$('avatar').children].sort((x, y) => y.classList.contains('su') - x.classList.contains('su'));
+    if (ora.getAttribute('src') === src) { poi.removeAttribute('src'); return; }
+    if (poi.getAttribute('src') !== src) poi.src = src;
+    try { await poi.decode(); } catch (e) { if (this._src !== src) return; }
+    if (this._src !== src || !poi.naturalWidth) return;
+    poi.classList.add('su'); ora.classList.remove('su');
+    setTimeout(() => { if (!ora.classList.contains('su') && ora.getAttribute('src') !== this._src) ora.removeAttribute('src'); }, 120); // quella di prima smette di lavorare
   }
   evento(e, S) {
     try {
