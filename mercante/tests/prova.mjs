@@ -1,7 +1,7 @@
 // Prova automatica: TV + 2 telefoni (rete locale nello stesso browser) + giocatori finti, partita completa.
 // Uso: python3 -m http.server 8765 &  poi  node tests/prova.mjs [cartella_screenshot]
 import { chromium } from 'playwright';
-const BASE = process.env.BASE || 'http://localhost:8765/';
+const BASE = process.env.BASE || 'http://localhost:8765/mercante/';
 const OUT = process.argv[2] || 'screenshot';
 const VEL = process.env.VELOCE || '6';
 const errori = [];

@@ -76,7 +76,8 @@ async function mano(z) {
     z.suona('martello'); z.di('bsGioca', { nome: z.nome(u) });
     if (!c.cambio) { await z.attendi(800); continue; }
     const via = await z.chiedi(u, 'cambia', {}, {
-      valida: (_, x) => (Array.isArray(x) && x.length <= h.length && new Set(x).size === x.length && x.every((i) => Number.isInteger(i) && i >= 0 && i < h.length) ? x : undefined), predef: () => [],
+      // chi tiene tutto manda un elenco vuoto, che il database non conserva: qui arriva come null
+      valida: (_, x = []) => (Array.isArray(x ??= []) && x.length <= h.length && new Set(x).size === x.length && x.every((i) => Number.isInteger(i) && i >= 0 && i < h.length) ? x : undefined), predef: () => [],
       bot: () => h.map((x, i) => [x, i]).filter(([x]) => x[0] !== br && rango(x) < 8).map(([, i]) => i),
     });
     m.detto[u] = via.length ? `ne cambia ${via.length}` : 'non cambia';

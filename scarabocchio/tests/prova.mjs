@@ -2,7 +2,7 @@
 // Uso: python3 -m http.server 8766 &  poi  node tests/prova.mjs cartella_screenshot   (BOT=7 PASSI=4 LARGO=1920)
 import { chromium } from 'playwright';
 const OUT = process.argv[2] || 'shots', BOT = process.env.BOT ?? 7, W = Number(process.env.LARGO || 1920), H = Number(process.env.ALTO || 1080);
-const err = [], B = process.env.BASE || 'http://localhost:8766/scarabocchio/';
+const err = [], B = process.env.BASE || 'http://localhost:8765/scarabocchio/';
 const br = await chromium.launch(), ctx = await br.newContext();
 const tv = await ctx.newPage(); await tv.setViewportSize({ width: W, height: H });
 const spia = (p, n) => { p.on('pageerror', (e) => err.push(n + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) err.push(n + ' ' + m.text()); }); };
@@ -51,5 +51,5 @@ if (Object.values(R.punti).reduce((a, b) => a + b, 0) !== R.libri.reduce((a, l) 
 console.log(R.fase, 'passi', R.passi, 'libri', R.libri.length, 'fogli vuoti', R.libri.reduce((a, l) => a + l.vuoti, 0), Math.round((Date.now() - t0) / 1000) + 's');
 await tv.click('#altro'); await tv.waitForTimeout(400); console.log('secondo giro', await tv.evaluate(() => partita.S.fase + partita.S.giro));
 // la TV ricarica a metà giro: si riprende
-await tv.reload(); await tv.click('#riprendi'); await tv.waitForTimeout(500); console.log('ripresa', await tv.evaluate(() => partita.S.fase + partita.S.giro + ' ' + partita.libri.length));
+await tv.reload(); await tv.waitForTimeout(500); console.log('ripresa', await tv.evaluate(() => partita.S.fase + partita.S.giro + ' ' + partita.libri.length));
 console.log('errori', err); await br.close(); process.exit(err.length ? 1 : 0);

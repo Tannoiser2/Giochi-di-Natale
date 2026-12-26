@@ -273,7 +273,7 @@ export class Mazziere {
 
   richiesta(r) {
     if (!r || !this.S?.giocatori[r.da]) return;
-    if (r.tipo === 'r') this.risposte?.(r.da, r.q, r.v);
+    if (r.tipo === 'r') { let v = r.v; if (typeof r.j === 'string') try { v = JSON.parse(r.j); } catch (e) { /* vale r.v */ } this.risposte?.(r.da, r.q, v); }
     else if (r.tipo === 'riposo') this.riposo(r.da, !!r.v);
   }
 

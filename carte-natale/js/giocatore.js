@@ -107,7 +107,7 @@ export class Telefono {
     if (s && this.S.chiedi) { const i = JSON.parse(s.dataset.sel); this.sel = { id: this.S.chiedi.id, i: this.sel.id === this.S.chiedi.id && this.sel.i === i ? undefined : i }; suona('tick'); this.disegna(); }
     if (r && this.S.chiedi && this.inviata !== this.S.chiedi.id) {
       const id = this.inviata = this.S.chiedi.id;
-      this.manda({ tipo: 'r', q: id, v: JSON.parse(r.dataset.r) });
+      this.manda({ tipo: 'r', q: id, v: JSON.parse(r.dataset.r), j: r.dataset.r }); // j: la stessa risposta come testo, perché il database butta via gli elenchi vuoti
       suona('offerta');
       this.disegna();
       // se la risposta si perde per strada, dopo qualche secondo si può ritoccare

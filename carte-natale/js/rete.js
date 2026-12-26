@@ -54,7 +54,15 @@ function leggi(albero, p) {
   for (const k of parti(p)) { if (n == null || typeof n !== 'object') return null; n = n[k]; }
   return n === undefined ? null : n;
 }
+// come il database vero: elenchi e oggetti vuoti, e i null, non vengono conservati
+function pota(v) {
+  if (v === null || v === undefined || typeof v !== 'object') return v;
+  const e = Object.entries(v).map(([k, x]) => [k, pota(x)]).filter(([, x]) => x !== null && x !== undefined);
+  if (!e.length) return null;
+  return Array.isArray(v) && e.length === v.length ? e.map(([, x]) => x) : Object.fromEntries(e);
+}
 function scrivi(albero, p, v) {
+  v = pota(v === undefined ? null : JSON.parse(JSON.stringify(v)));
   const ks = parti(p);
   let n = albero;
   for (let i = 0; i < ks.length - 1; i++) {
