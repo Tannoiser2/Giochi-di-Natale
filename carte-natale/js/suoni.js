@@ -48,6 +48,7 @@ export const SUONI = {
   volo() { rumore(0, 0.35, 0.15, 3000); nota(400, 0, 0.35, 'sine', 0.08, 1400); },
   arrivo() { nota(660, 0, 0.1, 'sine', 0.2); nota(990, 0.08, 0.2, 'sine', 0.2); },
   gira() { rumore(0, 0.08, 0.2, 4000); },
+  roulette() { rumore(0, 4.2, 0.05, 2600); for (let t = 0, d = 0.07; t < 6.1; t += d, d *= 1.045) nota(1500 + (t > 4 ? 500 : 0), t, 0.03, 'square', t > 4 ? 0.05 : 0.02); },
   tick() { nota(1000, 0, 0.04, 'square', 0.04); },
   peccato() { nota(392, 0, 0.25, 'sawtooth', 0.07); nota(370, 0.25, 0.25, 'sawtooth', 0.07); nota(349, 0.5, 0.25, 'sawtooth', 0.07); nota(330, 0.75, 0.6, 'sawtooth', 0.07, 300); },
   fanfara() {

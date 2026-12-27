@@ -7,5 +7,6 @@ import perlina from './perlina.js';
 import trentuno from './trentuno.js';
 import bestia from './bestia.js';
 import sette from './sette.js';
-export const GIOCHI = [tombola, salta, minmax, sette, bestia, trentuno, lasvegas, perlina];
+import roulette from './roulette.js';
+export const GIOCHI = [tombola, roulette, salta, minmax, sette, bestia, trentuno, lasvegas, perlina];
 export const GIOCO = Object.fromEntries(GIOCHI.map((g) => [g.id, g]));

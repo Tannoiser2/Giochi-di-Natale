@@ -10,6 +10,7 @@ Giochi di carte da fare in famiglia: la **TV** (iPad o computer) è il tavolo co
 - **Perlina**: tre carte a testa e tre scoperte sul tavolo; con le proprie bisogna fare lo stesso totale. Servito, cambio (una posta) o carta da gestire (due poste), poi una puntata mai più alta del piatto. Perlina, tris, scala, punto, un punto sopra o sotto; con un pareggio o nessun vincitore il piatto resta e chi ha lasciato rientra pagando la puntata.
 - **Trentuno**: tre carte, contano solo quelle dello stesso seme (asso 11, figure 10). Si pesca o si prende lo scarto, poi si scarta. Chi bussa non gioca più: il giro arriva fino a lui, poi il più basso perde una vita (a pari merito, chi ha bussato). Con 31 perdono tutti gli altri.
 - **Bestia**: tre o cinque carte e una briscola. Chi gioca può cambiare le carte; obbligo di rispondere, superare e tagliare. Una fetta di piatto per presa; chi gioca senza prese rimette il piatto (con un tetto, modificabile).
+- **Roulette**: quella europea, uno zero solo. Si punta di nascosto toccando il tappeto sul telefono; sulla TV girano ruota e pallina. Il banco cambia ogni giro, resta fermo o è di tutti (vincite e perdite divise). Numero 35 a 1, dozzine e colonne 2 a 1, il resto alla pari; tetti su puntata e vincita.
 - **Sette e mezzo**: un giocatore tiene il banco, che gira ogni mano o passa con un reale. Re di denari matta; a pari punti vince il banco; il reale paga doppio.
 
 I soldi sono solo contati: «Conti» mostra chi deve dare quanto a chi.

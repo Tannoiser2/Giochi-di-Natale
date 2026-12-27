@@ -1,7 +1,7 @@
 // Un telefono che preme a caso tutto quello che può, in tutti i giochi: nessuna mossa deve lasciare la partita ferma.
 // node carte-natale/tests/scimmia.mjs [secondi] [gioco...]   (serve python3 -m http.server 8765 dalla radice)
 import { chromium } from 'playwright';
-const [sec = 60, ...soli] = process.argv.slice(2), GIOCHI = soli.length ? soli : ['salta', 'minmax', 'lasvegas', 'perlina', 'trentuno', 'bestia', 'sette', 'tombola'];
+const [sec = 60, ...soli] = process.argv.slice(2), GIOCHI = soli.length ? soli : ['salta', 'minmax', 'lasvegas', 'perlina', 'trentuno', 'bestia', 'sette', 'roulette', 'tombola'];
 const b = await chromium.launch(); let male = 0;
 async function prova(g) {
   const x = await b.newContext({ viewport: { width: 1180, height: 820 } }), tv = await x.newPage(), t = await x.newPage(), viste = {};
@@ -15,7 +15,7 @@ async function prova(g) {
     if (await tv.evaluate(() => mazziere.S.fase !== 'gioco')) { await tv.evaluate(() => { const S = mazziere.S; for (const o in S.conti) S.conti[o] = 0; document.querySelector('.via')?.click(); }); await tv.waitForTimeout(300); continue; }
     const r = await t.evaluate(() => {
       const T = window.telefono, ch = T.S?.chiedi; if (!ch || !ch.uids.includes(T.me) || ch.fatti.includes(T.me) || T.inviata === ch.id) return null;
-      const l = [...document.querySelectorAll('[data-r],[data-sel]')].filter((e) => !e.disabled); if (!l.length) return { id: ch.id, tipo: ch.tipo, vuoto: !ch.muto };
+      const l = [...document.querySelectorAll('[data-r],[data-sel],[data-rl]')].filter((e) => !e.disabled); if (!l.length) return { id: ch.id, tipo: ch.tipo, vuoto: !ch.muto };
       const e = l[Math.floor(Math.random() * l.length)], v = e.dataset.r; e.click(); return { id: ch.id, tipo: ch.tipo, r: v, muto: ch.muto };
     });
     if (r?.r !== undefined) {

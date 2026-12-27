@@ -1,6 +1,6 @@
 # Giochi di Natale
 
-Undici giochi da fare in famiglia. La **TV** (iPad o computer collegato) è il tavolo, ogni **telefono** è la mano di un giocatore: si entra con il QR o con un codice di quattro lettere.
+Dodici giochi da fare in famiglia. La **TV** (iPad o computer collegato) è il tavolo, ogni **telefono** è la mano di un giocatore: si entra con il QR o con un codice di quattro lettere.
 
 Si gioca qui: **https://tannoiser2.github.io/Giochi-di-Natale/**
 
@@ -8,7 +8,7 @@ Si gioca qui: **https://tannoiser2.github.io/Giochi-di-Natale/**
 |---|---|
 | Mercante in Fiera | [`mercante/`](mercante/README.md) |
 | Scarabocchio | [`scarabocchio/`](scarabocchio/README.md) |
-| Tombola, Salta cavallo, Minimo e massimo, Sette e mezzo, Bestia, Trentuno, Las Vegas, Perlina | [`carte-natale/`](carte-natale/README.md) |
+| Tombola, Roulette, Salta cavallo, Minimo e massimo, Sette e mezzo, Bestia, Trentuno, Las Vegas, Perlina | [`carte-natale/`](carte-natale/README.md) |
 | Febbre da Cavallo | repo a parte, [Febbre-da-Cavallo](https://github.com/Tannoiser2/Febbre-da-Cavallo): qui c'è il collegamento |
 
 ## Struttura

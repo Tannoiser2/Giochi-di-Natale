@@ -156,6 +156,18 @@ export const FRASI = {
 
   // ------------------------------------------------------------ Tombola
   entraTardi: [['saluta', 'abbraccio', 'stretta'], ['{nome} entra in corsa, con {k}!', 'Meglio tardi che mai: {nome} si siede con {k}!', 'Fate posto a {nome}! Parte con {k}.']],
+  scelto_roulette: [['mercato', 'soldi_pioggia', 'festeggia'], ['Roulette! Fate il vostro gioco, signori!', 'Si gira! Rosso, nero o un numero secco?', 'Roulette: la pallina non guarda in faccia nessuno!']],
+  rlBanco: [['megafono', 'indica', 'pergamena', 'soldi'], ['Giro numero {k}: il banco è di {nome}!', 'Tiene il banco {nome}. Speriamo abbia il portafoglio pesante!', '{nome} al banco: pagherà o incasserà?', 'Tocca a {nome} fare il casinò!']],
+  rlAncora: [['indica', 'occhiolino', 'soldi'], ['Il banco resta a {nome}. Altro giro!', 'Giro numero {k}, e {nome} è sempre al banco!']],
+  rlBancoTutti: [['stretta', 'mercato', 'brindisi'], ['Giro numero {k}: il banco è di tutti!', 'Banco in comune: si vince e si perde insieme!', 'Il casinò siamo noi. Giro numero {k}!']],
+  rlPuntate: [['mercato', 'soldi', 'affare', 'parla'], ['Fate il vostro gioco!', 'Fiches sul tappeto, signori!', 'Rosso o nero? Pari o dispari? Puntate!', 'Chi ha sognato un numero stanotte?', 'La data di nascita della nonna funziona sempre!', 'Avanti con le fiches, la ruota ha fretta!']],
+  rlNienteVa: [['martello', 'attesa', 'tensione'], ['Rien ne va plus! Niente va più!', 'Puntate chiuse! Giù le mani dal tappeto!', 'Basta così: gira la ruota!', 'Le jeux sont faits! E chi lo ferma più?']],
+  rlNessuno: [['sbadiglio', 'pensieroso', 'orologio'], ['Nessuno punta? La giro lo stesso, per sport.', 'Tappeto vuoto... che coraggiosi!']],
+  rlEsce: [['megafono', 'indica', 'sorpreso'], ['{esce}!', 'Esce il {esce}!', 'La pallina ha scelto: {esce}!', 'Fermi tutti: {esce}!']],
+  rlZero: [['wow', 'ride', 'soldi_pioggia'], ['Zero! Il banco ringrazia!', 'Zero! E qui si sentono i sospiri...', 'Verde come l\'albero di Natale: zero!']],
+  rlPieno: [['trofeo', 'wow', 'soldi_pioggia', 'festeggia'], ['Numero pieno per {nome}! Incredibile!', '{nome} becca il {esce} in pieno!', 'In pieno! {nome}, dammi i numeri del lotto!']],
+  rlVincono: [['applaude', 'brindisi', 'soldi'], ['Il banco paga {nome}!', 'Vince {nome}!', 'Fiches in arrivo per {nome}!', 'La fortuna bacia {nome}!']],
+  rlBancoTutto: [['carretto', 'soldi', 'ride'], ['Non vince nessuno: {cifra} a {altro}!', 'Piazza pulita! {cifra} vanno a {altro}.', 'Tappeto ripulito: {altro} incassa {cifra}.']],
   scelto_tombola: [['sacco_aperto', 'campanella', 'megafono'], ['Tombola! Tirate fuori i fagioli!', 'La regina del Natale: la tombola!', 'Tombola! Chi ha nascosto il novanta?']],
   tmInizio: [['sacco_aperto', 'mercato', 'megafono'], ['Cartelle, cartelle! {cifra} l\'una!', 'Chi compra le cartelle? Solo {cifra}!', 'Scegliete quante cartelle volete: {cifra} ciascuna!']],
   tmInizioBugie: [['occhiolino', 'occhiolino_b', 'sussurra'], ['Tombola bugiarda! Le cartelle costano {cifra}, le bugie anche.', 'Stasera si può mentire: cartelle a {cifra}!', 'Occhio alle facce di bronzo! Cartelle a {cifra}.']],
